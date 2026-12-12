@@ -10,7 +10,11 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-4f46e5.svg" alt="Apache 2.0 License" /></a>
     <img src="https://img.shields.io/badge/Tauri-v2-24C8DB.svg" alt="Tauri v2" />
     <img src="https://img.shields.io/badge/Platform-Windows_x64-0078D6.svg" alt="Windows x64" />
+    <a href="https://github.com/alfarisielhakim-beep/mirra/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/Download-v0.1.0-10b981.svg" alt="Download Mirra v0.1.0" /></a>
   </p>
+
+  <br />
+  <img src="docs/preview.png" alt="Mirra desktop control center showing wireless Android device and QR pairing" width="820" />
 </div>
 
 ---
@@ -66,7 +70,13 @@ flowchart LR
 - **Android device:** Enable **Developer options** and **USB debugging** (Android 11+ required for Wireless QR pairing and virtual display app windows)
 - **Build tools (if building from source):** Node.js 20+, Rust (`stable`), and a C/C++ toolchain (`x86_64-pc-windows-gnu` or MSVC)
 
-### Option 1: Build and Run from Source
+### Option 1: Windows Installer (Recommended)
+
+1. Download **`Mirra_0.1.0_x64-setup.exe`** from the [v0.1.0 Release](https://github.com/alfarisielhakim-beep/mirra/releases/tag/v0.1.0) page (`scrcpy` and `adb` are bundled).
+2. Run the installer and launch **Mirra**.
+3. Connect your Android phone via USB (with **USB debugging** enabled) or pair wirelessly in the **Wireless** tab.
+
+### Option 2: Build and Run from Source
 
 1. **Clone the repository:**
    ```powershell
@@ -90,10 +100,6 @@ flowchart LR
    npm run tauri build
    ```
    The compiled binary will be generated at `src-tauri/target/release/mirra.exe` (or inside your configured `CARGO_TARGET_DIR`).
-
-### Option 2: Prebuilt Binary
-
-Check the [Releases](https://github.com/alfarisielhakim-beep/mirra/releases) page when installers or portable `.exe` builds are published.
 
 ## Upstream Sources and Attribution
 
