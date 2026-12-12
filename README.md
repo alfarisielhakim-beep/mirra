@@ -1,0 +1,84 @@
+<div align="center">
+  <img src="src-tauri/icons/icon.png" alt="Mirra logo" width="84" height="84" />
+  <h1>Mirra</h1>
+  <p>
+    Desktop control center for Android mirroring, wireless ADB pairing, and DeX-style app windows.<br />
+    Built with <strong>Tauri v2</strong>, <strong>Rust</strong>, <strong>React</strong>, and <strong>scrcpy</strong>.
+  </p>
+
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-4f46e5.svg" alt="Apache 2.0 License" /></a>
+    <img src="https://img.shields.io/badge/Tauri-v2-24C8DB.svg" alt="Tauri v2" />
+    <img src="https://img.shields.io/badge/Platform-Windows_x64-0078D6.svg" alt="Windows x64" />
+  </p>
+</div>
+
+---
+
+## Why Mirra
+
+Command-line `scrcpy` and `adb` are fast and reliable, but non-technical users still have to type IP addresses, remember pairing ports, and look up package IDs. Mirra wraps both tools into a single desktop window with persistent preferences and zero CLI setup.
+
+## Capabilities
+
+- **Multi-device rail:** Polls USB and Wi-Fi devices every 2 seconds, showing model, Android version, battery percentage, charging state, and connection transport.
+- **Stream presets and quality controls:** Switch between Performance (720p, 4 Mbps), Balanced (1080p, 8 Mbps), Ultra (1440p, 16 Mbps), or custom resolution, FPS, and bitrate. Includes toggles for Turn Screen Off, Audio Forwarding, Stay Awake, and Always on Top.
+- **DeX-style app windows:** Scans launchable Android apps via `scrcpy --list-apps`, extracts and caches launcher icons from the device APK, and opens individual apps inside isolated virtual displays (`--new-display=<size> --start-app=+<pkg>`). Supports Phone, Tablet, and Desktop display presets plus Pinned Favorites.
+- **File push and APK install:** Drag files or `.apk` packages onto the dropzone, or pick them with the file dialog. Regular files push to `/sdcard/Download`; `.apk` files install via `adb install -r`.
+- **Wireless handoff and pairing:**
+  - 1-click **Switch to Wi-Fi** (`adb tcpip 5555`, automatic IP lookup, and `adb connect`) with an optional **Auto-Handoff on USB connect** setting.
+  - **QR Code pairing (Android 11+)** backed by a Rust mDNS listener (`_adb-tls-pairing._tcp` and `_adb-tls-connect._tcp`), plus a manual IP and 6-digit code tab when mDNS is blocked.
+- **System tray and process cleanup:** Closing the window minimizes Mirra to the Windows System Tray. Quitting terminates all `scrcpy` child processes started by the app.
+- **Demo mode:** Toggle **Demo / Mock Mode** in Settings to preview the full interface without a physical phone attached.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["React + TypeScript + Tailwind UI"] <-->|"Tauri Commands & Events"| Rust["Tauri v2 Rust Backend"]
+    Rust --> ADB["Bundled adb.exe"]
+    Rust --> SCRCPY["Bundled scrcpy.exe + scrcpy-server"]
+    Rust --> MDNS["mDNS UDP 224.0.0.251:5353"]
+```
+
+## Project Layout
+
+```text
+├── .github/                  # Issue templates & Windows CI workflow
+├── scripts/
+│   └── fetch-scrcpy.ps1      # Downloads official scrcpy Win64 bundle
+├── src/                      # React + TypeScript + Tailwind frontend
+│   ├── components/           # Sidebar, MirrorPanel, AppDrawer, WirelessPanel, Settings
+│   ├── lib/                  # Typed Tauri command & event bindings
+│   └── types/                # Shared TypeScript interfaces
+├── src-tauri/                # Tauri v2 Rust backend
+│   ├── resources/scrcpy/     # Bundled scrcpy + adb (gitignored)
+│   └── src/                  # adb.rs, scrcpy.rs, network.rs, tray.rs, config.rs
+├── LICENSE                   # Apache 2.0
+└── THIRD_PARTY_NOTICES.md    # Genymobile scrcpy & Android Platform-Tools notices
+```
+
+## Local Development
+
+1. **Fetch `scrcpy` and `adb`** into `src-tauri/resources/scrcpy/` (excluded from Git):
+   ```powershell
+   npm run fetch-scrcpy
+   ```
+2. **Install frontend packages:**
+   ```powershell
+   npm install
+   ```
+3. **Run in development mode:**
+   ```powershell
+   npm run tauri dev
+   ```
+4. **Build the release executable:**
+   ```powershell
+   npm run tauri build
+   ```
+
+## License and Attribution
+
+Mirra is licensed under the [Apache License 2.0](LICENSE).
+
+It bundles and orchestrates [scrcpy](https://github.com/Genymobile/scrcpy) by Romain Vimont (Genymobile) and Android SDK Platform-Tools (`adb`) by Google LLC. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full notices.

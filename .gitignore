@@ -1,0 +1,18 @@
+# Dependencies & Build
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+
+# Bundled binaries (fetched via scripts/fetch-scrcpy.ps1)
+src-tauri/resources/scrcpy/
+.tmp-scrcpy/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,31 @@
+[package]
+name = "mirra"
+version = "0.1.0"
+description = "Seamless Android-to-PC Mirroring & App Launcher powered by scrcpy"
+authors = ["Alfarisi"]
+license = "Apache-2.0"
+edition = "2021"
+
+[lib]
+name = "mirra_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+base64 = "0.22"
+rfd = "0.15"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
