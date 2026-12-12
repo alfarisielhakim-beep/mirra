@@ -58,27 +58,49 @@ flowchart LR
 └── THIRD_PARTY_NOTICES.md    # Genymobile scrcpy & Android Platform-Tools notices
 ```
 
-## Local Development
+## Installation
 
-1. **Fetch `scrcpy` and `adb`** into `src-tauri/resources/scrcpy/` (excluded from Git):
+### Prerequisites
+
+- **OS:** Windows 10 or Windows 11 (x64) with Microsoft Edge WebView2 (preinstalled on Windows 11)
+- **Android device:** Enable **Developer options** and **USB debugging** (Android 11+ required for Wireless QR pairing and virtual display app windows)
+- **Build tools (if building from source):** Node.js 20+, Rust (`stable`), and a C/C++ toolchain (`x86_64-pc-windows-gnu` or MSVC)
+
+### Option 1: Build and Run from Source
+
+1. **Clone the repository:**
+   ```powershell
+   git clone https://github.com/alfarisielhakim-beep/mirra.git
+   cd mirra
+   ```
+2. **Download `scrcpy` and `adb` binaries** into `src-tauri/resources/scrcpy/` (excluded from Git):
    ```powershell
    npm run fetch-scrcpy
    ```
-2. **Install frontend packages:**
+3. **Install frontend packages:**
    ```powershell
    npm install
    ```
-3. **Run in development mode:**
+4. **Run in development mode:**
    ```powershell
    npm run tauri dev
    ```
-4. **Build the release executable:**
+5. **Or build the standalone release executable:**
    ```powershell
    npm run tauri build
    ```
+   The compiled binary will be generated at `src-tauri/target/release/mirra.exe` (or inside your configured `CARGO_TARGET_DIR`).
 
-## License and Attribution
+### Option 2: Prebuilt Binary
 
-Mirra is licensed under the [Apache License 2.0](LICENSE).
+Check the [Releases](https://github.com/alfarisielhakim-beep/mirra/releases) page when installers or portable `.exe` builds are published.
 
-It bundles and orchestrates [scrcpy](https://github.com/Genymobile/scrcpy) by Romain Vimont (Genymobile) and Android SDK Platform-Tools (`adb`) by Google LLC. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full notices.
+## Upstream Sources and Attribution
+
+Mirra is licensed under the [Apache License 2.0](LICENSE) and orchestrates the following upstream open-source projects:
+
+- **Screen mirroring & virtual display engine:** [`Genymobile/scrcpy`](https://github.com/Genymobile/scrcpy) by Romain Vimont (Genymobile), licensed under Apache License 2.0. Downloaded directly from official GitHub releases via `scripts/fetch-scrcpy.ps1`.
+- **Device bridge (`adb`):** [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) by Google LLC / AOSP, licensed under Apache License 2.0 (included in the official `scrcpy` Windows release bundle).
+- **Desktop runtime & UI:** [Tauri v2](https://v2.tauri.app), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), and [Lucide Icons](https://lucide.dev).
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full license notices.
