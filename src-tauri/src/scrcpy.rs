@@ -7,13 +7,14 @@ use std::io::Read;
 use std::process::{Child, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use uuid::Uuid;
 use zip::ZipArchive;
 
 pub struct ManagedProcess {
     pub info: AppSession,
     pub child: Option<Child>,
+    pub demo_window_label: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -56,11 +57,42 @@ impl ScrcpySessionManager {
         };
 
         if is_mock {
+            let win_label = format!("demo-{}", &id[..8]);
+            let screen_off = if config.turn_screen_off { "1" } else { "0" };
+            let url = format!(
+                "index.html?demoWindow=mirror&device={}&screenOff={}",
+                url_encode(device_name),
+                screen_off
+            );
+            if let Ok(win) = WebviewWindowBuilder::new(app, &win_label, WebviewUrl::App(url.into()))
+                .title(format!("Mirra - {device_name}"))
+                .inner_size(380.0, 760.0)
+                .resizable(true)
+                .always_on_top(config.always_on_top)
+                .build()
+            {
+                let manager = self.clone();
+                let app_h = app.clone();
+                let sid = id.clone();
+                win.on_window_event(move |ev| {
+                    if let WindowEvent::Destroyed = ev {
+                        let mut guard = manager.inner.lock().unwrap();
+                        if guard.remove(&sid).is_some() {
+                            let list: Vec<AppSession> =
+                                guard.values().map(|p| p.info.clone()).collect();
+                            drop(guard);
+                            let _ = app_h.emit("sessions-updated", list);
+                        }
+                    }
+                });
+            }
+
             self.inner.lock().unwrap().insert(
                 id,
                 ManagedProcess {
                     info: info.clone(),
                     child: None,
+                    demo_window_label: Some(win_label),
                 },
             );
             let _ = app.emit("sessions-updated", self.list_sessions());
@@ -132,11 +164,47 @@ impl ScrcpySessionManager {
         };
 
         if is_mock {
+            let win_label = format!("demo-{}", &id[..8]);
+            let (w, h) = match display_preset {
+                VirtualDisplayPreset::Phone => (380.0, 760.0),
+                VirtualDisplayPreset::Tablet => (760.0, 500.0),
+                VirtualDisplayPreset::Desktop => (860.0, 540.0),
+            };
+            let url = format!(
+                "index.html?demoWindow=app&appName={}&pkg={}&device={}",
+                url_encode(&app_info.name),
+                url_encode(&app_info.package_name),
+                url_encode(device_name)
+            );
+            if let Ok(win) = WebviewWindowBuilder::new(app, &win_label, WebviewUrl::App(url.into()))
+                .title(format!("{} - {device_name}", app_info.name))
+                .inner_size(w, h)
+                .resizable(true)
+                .always_on_top(always_on_top)
+                .build()
+            {
+                let manager = self.clone();
+                let app_h = app.clone();
+                let sid = id.clone();
+                win.on_window_event(move |ev| {
+                    if let WindowEvent::Destroyed = ev {
+                        let mut guard = manager.inner.lock().unwrap();
+                        if guard.remove(&sid).is_some() {
+                            let list: Vec<AppSession> =
+                                guard.values().map(|p| p.info.clone()).collect();
+                            drop(guard);
+                            let _ = app_h.emit("sessions-updated", list);
+                        }
+                    }
+                });
+            }
+
             self.inner.lock().unwrap().insert(
                 id,
                 ManagedProcess {
                     info: info.clone(),
                     child: None,
+                    demo_window_label: Some(win_label),
                 },
             );
             let _ = app.emit("sessions-updated", self.list_sessions());
@@ -190,6 +258,7 @@ impl ScrcpySessionManager {
             ManagedProcess {
                 info: info.clone(),
                 child: Some(child),
+                demo_window_label: None,
             },
         );
         let _ = app.emit("sessions-updated", self.list_sessions());
@@ -254,6 +323,11 @@ impl ScrcpySessionManager {
                 let _ = child.kill();
                 let _ = child.wait();
             }
+            if let Some(ref label) = proc.demo_window_label {
+                if let Some(win) = app.get_webview_window(label) {
+                    let _ = win.close();
+                }
+            }
         }
         let list: Vec<AppSession> = guard.values().map(|p| p.info.clone()).collect();
         drop(guard);
@@ -268,12 +342,31 @@ impl ScrcpySessionManager {
                 let _ = child.kill();
                 let _ = child.wait();
             }
+            if let (Some(app_handle), Some(ref label)) = (app, &proc.demo_window_label) {
+                if let Some(win) = app_handle.get_webview_window(label) {
+                    let _ = win.close();
+                }
+            }
         }
         drop(guard);
         if let Some(app_handle) = app {
             let _ = app_handle.emit("sessions-updated", Vec::<AppSession>::new());
         }
     }
+}
+
+fn url_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b'.' {
+            out.push(b as char);
+        } else if b == b' ' {
+            out.push('+');
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 pub fn get_scrcpy_version(scrcpy_path: &str) -> Option<String> {

@@ -20,7 +20,9 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/preview-apps.png" alt="Mirra DeX Apps tab showing launchable Android apps and display presets" width="820" />
+  <img src="docs/preview-apps.png" alt="Mirra DeX Apps tab showing launchable Android apps and display presets" width="560" />
+  &nbsp;
+  <img src="docs/preview-phone.png" alt="Mirra Demo Mode phone mirroring window" width="245" />
 </p>
 
 ---

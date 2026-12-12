@@ -79,7 +79,7 @@ fn get_sessions(state: State<'_, AppState>) -> Vec<AppSession> {
 }
 
 #[tauri::command]
-fn start_mirroring(
+async fn start_mirroring(
     app: AppHandle,
     state: State<'_, AppState>,
     device_serial: String,
@@ -100,7 +100,7 @@ fn start_mirroring(
 }
 
 #[tauri::command]
-fn start_app_window(
+async fn start_app_window(
     app: AppHandle,
     state: State<'_, AppState>,
     device_serial: String,
