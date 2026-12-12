@@ -104,3 +104,8 @@ Mirra is licensed under the [Apache License 2.0](LICENSE) and orchestrates the f
 - **Desktop runtime & UI:** [Tauri v2](https://v2.tauri.app), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), and [Lucide Icons](https://lucide.dev).
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full license notices.
+
+## Contributors
+
+- **Alfarisiel** ([`@alfarisielhakim-beep`](https://github.com/alfarisielhakim-beep))
+- **Google Antigravity** (AI coding assistant)
