@@ -14,8 +14,14 @@
   </p>
 
   <br />
-  <img src="docs/preview.png" alt="Mirra desktop control center showing wireless Android device and QR pairing" width="820" />
+  <img src="docs/preview.png" alt="Mirra Mirror tab showing Demo Mode devices, stream presets, and file dropzone" width="820" />
 </div>
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/preview-apps.png" alt="Mirra DeX Apps tab showing launchable Android apps and display presets" width="820" />
+</p>
 
 ---
 
