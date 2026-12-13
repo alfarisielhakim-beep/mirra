@@ -14,7 +14,7 @@ const isMirrorResize = params.get("mirrorResize") === "1";
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     {isMirrorResize ? (
-      <MirrorResizeGrip />
+      <MirrorResizeGrip sessionId={params.get("sessionId") ?? ""} />
     ) : isMirrorPill ? (
       <MirrorPill
         sessionId={params.get("sessionId") ?? ""}

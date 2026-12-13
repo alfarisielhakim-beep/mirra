@@ -17,6 +17,11 @@ pub struct ManagedProcess {
     pub demo_window_label: Option<String>,
     pub pill_window_label: Option<String>,
     pub grip_window_label: Option<String>,
+    pub scrcpy_hwnd: Option<isize>,
+    pub aspect_ratio: f64,
+    pub pill_w: i32,
+    pub pill_h: i32,
+    pub grip_h: i32,
 }
 
 #[derive(Clone, Default)]
@@ -98,6 +103,11 @@ impl ScrcpySessionManager {
                     demo_window_label: Some(win_label),
                     pill_window_label: None,
                     grip_window_label: None,
+                    scrcpy_hwnd: None,
+                    aspect_ratio: 0.5,
+                    pill_w: 180,
+                    pill_h: 28,
+                    grip_h: 20,
                 },
             );
             let _ = app.emit("sessions-updated", self.list_sessions());
@@ -222,6 +232,11 @@ impl ScrcpySessionManager {
                     demo_window_label: Some(win_label),
                     pill_window_label: None,
                     grip_window_label: None,
+                    scrcpy_hwnd: None,
+                    aspect_ratio: 0.5,
+                    pill_w: 180,
+                    pill_h: 28,
+                    grip_h: 20,
                 },
             );
             let _ = app.emit("sessions-updated", self.list_sessions());
@@ -302,6 +317,11 @@ impl ScrcpySessionManager {
                 demo_window_label: None,
                 pill_window_label: None,
                 grip_window_label: None,
+                scrcpy_hwnd: None,
+                aspect_ratio: 0.5,
+                pill_w: 180,
+                pill_h: 28,
+                grip_h: 20,
             },
         );
         let _ = app.emit("sessions-updated", self.list_sessions());
@@ -310,20 +330,51 @@ impl ScrcpySessionManager {
         let app_handle = app.clone();
         std::thread::spawn(move || loop {
             std::thread::sleep(std::time::Duration::from_millis(500));
-            let exit_status = {
+            let (exit_status, overlay_sync) = {
                 let mut guard = manager.inner.lock().unwrap();
                 match guard.get_mut(&session_id) {
                     Some(proc) => match proc.child.as_mut() {
                         Some(c) => match c.try_wait() {
-                            Ok(Some(status)) => Some(Ok(status)),
-                            Err(e) => Some(Err(e.to_string())),
-                            Ok(None) => None,
+                            Ok(Some(status)) => (Some(Ok(status)), None),
+                            Err(e) => (Some(Err(e.to_string())), None),
+                            Ok(None) => {
+                                let sync = proc.scrcpy_hwnd.map(|h| {
+                                    (
+                                        h,
+                                        proc.pill_window_label.clone(),
+                                        proc.grip_window_label.clone(),
+                                    )
+                                });
+                                (None, sync)
+                            }
                         },
-                        None => None,
+                        None => (None, None),
                     },
                     None => break,
                 }
             };
+
+            #[cfg(target_os = "windows")]
+            if let Some((hwnd, pill_opt, grip_opt)) = overlay_sync {
+                if is_window_visible_not_iconic(hwnd) {
+                    if let Some(ref lbl) = pill_opt {
+                        if let Some(w) = app_handle.get_webview_window(lbl) {
+                            if let Ok(raw) = w.hwnd() {
+                                ensure_window_visible(raw.0 as isize);
+                            }
+                        }
+                    }
+                    if let Some(ref lbl) = grip_opt {
+                        if let Some(w) = app_handle.get_webview_window(lbl) {
+                            if let Ok(raw) = w.hwnd() {
+                                ensure_window_visible(raw.0 as isize);
+                            }
+                        }
+                    }
+                }
+            }
+            #[cfg(not(target_os = "windows"))]
+            let _ = overlay_sync;
 
             if let Some(status_res) = exit_status {
                 let mut guard = manager.inner.lock().unwrap();
@@ -368,6 +419,62 @@ impl ScrcpySessionManager {
         });
 
         Ok(info)
+    }
+
+    pub fn resize_mirror_session(
+        &self,
+        app: &AppHandle,
+        session_id: &str,
+        pointer_x: i32,
+        _pointer_y: i32,
+    ) {
+        #[cfg(target_os = "windows")]
+        {
+            let (scrcpy_hwnd, aspect, pill_label, grip_label, pill_w, pill_h, grip_h) = {
+                let guard = self.inner.lock().unwrap();
+                let Some(proc) = guard.get(session_id) else {
+                    return;
+                };
+                let Some(hwnd) = proc.scrcpy_hwnd else {
+                    return;
+                };
+                (
+                    hwnd,
+                    proc.aspect_ratio,
+                    proc.pill_window_label.clone(),
+                    proc.grip_window_label.clone(),
+                    proc.pill_w,
+                    proc.pill_h,
+                    proc.grip_h,
+                )
+            };
+
+            let Some(cur) = get_hwnd_rect(scrcpy_hwnd) else {
+                return;
+            };
+            let new_w = (pointer_x - 2 - cur.left).max(220);
+            let new_h = ((new_w as f64 / aspect).round() as i32).max(320);
+            resize_hwnd(scrcpy_hwnd, new_w, new_h);
+
+            if let Some(ref lbl) = pill_label {
+                if let Some(w) = app.get_webview_window(lbl) {
+                    let _ = w.set_position(tauri::PhysicalPosition::new(
+                        cur.left + (new_w - pill_w) / 2,
+                        (cur.top - pill_h - 4).max(4),
+                    ));
+                }
+            }
+            if let Some(ref lbl) = grip_label {
+                if let Some(w) = app.get_webview_window(lbl) {
+                    let _ = w.set_position(tauri::PhysicalPosition::new(
+                        cur.left + new_w + 2,
+                        cur.top + new_h - grip_h,
+                    ));
+                }
+            }
+        }
+        #[cfg(not(target_os = "windows"))]
+        let _ = (app, session_id, pointer_x, _pointer_y);
     }
 
     pub fn stop_session(&self, app: &AppHandle, session_id: &str) -> Result<(), String> {
@@ -697,6 +804,43 @@ fn get_hwnd_rect(hwnd: isize) -> Option<WinRect> {
 }
 
 #[cfg(target_os = "windows")]
+fn set_owner_hwnd(child_hwnd: isize, owner_hwnd: isize) {
+    const GWLP_HWNDPARENT: i32 = -8;
+    #[link(name = "user32")]
+    extern "system" {
+        fn SetWindowLongPtrW(h_wnd: isize, n_index: i32, dw_new_long: isize) -> isize;
+    }
+    unsafe {
+        let _ = SetWindowLongPtrW(child_hwnd, GWLP_HWNDPARENT, owner_hwnd);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn is_window_visible_not_iconic(hwnd: isize) -> bool {
+    #[link(name = "user32")]
+    extern "system" {
+        fn IsWindowVisible(h_wnd: isize) -> i32;
+        fn IsIconic(h_wnd: isize) -> i32;
+    }
+    unsafe { IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0 }
+}
+
+#[cfg(target_os = "windows")]
+fn ensure_window_visible(hwnd: isize) {
+    const SW_SHOWNOACTIVATE: i32 = 4;
+    #[link(name = "user32")]
+    extern "system" {
+        fn IsWindowVisible(h_wnd: isize) -> i32;
+        fn ShowWindow(h_wnd: isize, n_cmd_show: i32) -> i32;
+    }
+    unsafe {
+        if IsWindowVisible(hwnd) == 0 {
+            let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
 fn resize_hwnd(hwnd: isize, w: i32, h: i32) {
     const SWP_NOMOVE: u32 = 0x0002;
     const SWP_NOZORDER: u32 = 0x0004;
@@ -888,44 +1032,49 @@ fn setup_borderless_window_and_pill(
             rect.top
         };
 
+        if let Ok(raw) = win.hwnd() {
+            set_owner_hwnd(raw.0 as isize, scrcpy_hwnd);
+        }
+
         let grip_label = format!("mirror-resize-{}", &session_id[..8]);
+        let grip_url = format!(
+            "index.html?mirrorResize=1&sessionId={}",
+            url_encode(&session_id)
+        );
         let grip_win = WebviewWindowBuilder::new(
             &app_h,
             &grip_label,
-            WebviewUrl::App("index.html?mirrorResize=1".into()),
+            WebviewUrl::App(grip_url.into()),
         )
         .title(format!("Mirra Resize - {device_name}"))
-        .inner_size(24.0, 24.0)
+        .inner_size(20.0, 20.0)
         .decorations(false)
         .transparent(true)
         .shadow(false)
         .skip_taskbar(true)
         .resizable(false)
-        .always_on_top(true)
+        .always_on_top(always_on_top)
         .build()
         .ok();
 
         let grip_size = grip_win
             .as_ref()
             .and_then(|g| g.outer_size().ok())
-            .unwrap_or(tauri::PhysicalSize::new(24, 24));
+            .unwrap_or(tauri::PhysicalSize::new(20, 20));
         let grip_h = grip_size.height as i32;
         if let Some(ref g) = grip_win {
+            if let Ok(raw) = g.hwnd() {
+                set_owner_hwnd(raw.0 as isize, scrcpy_hwnd);
+            }
             let _ = g.set_position(tauri::PhysicalPosition::new(
-                rect.left + scrcpy_w + 6,
+                rect.left + scrcpy_w + 2,
                 initial_top + scrcpy_h - grip_h,
             ));
         }
 
-        let syncing = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-
         let grip_for_pill = grip_win.clone();
-        let syncing_pill = syncing.clone();
         win.on_window_event(move |ev| {
             if let WindowEvent::Moved(pos) = ev {
-                if syncing_pill.load(std::sync::atomic::Ordering::Relaxed) {
-                    return;
-                }
                 let live_rect = get_hwnd_rect(scrcpy_hwnd);
                 let live_w = live_rect
                     .map(|r| (r.right - r.left).max(180))
@@ -937,51 +1086,22 @@ fn setup_borderless_window_and_pill(
                 let target_y = pos.y + pill_h + 4;
                 move_hwnd(scrcpy_hwnd, target_x, target_y);
                 if let Some(ref g) = grip_for_pill {
-                    syncing_pill.store(true, std::sync::atomic::Ordering::Relaxed);
                     let _ = g.set_position(tauri::PhysicalPosition::new(
-                        target_x + live_w + 6,
+                        target_x + live_w + 2,
                         target_y + live_h - grip_h,
                     ));
-                    syncing_pill.store(false, std::sync::atomic::Ordering::Relaxed);
                 }
             }
         });
 
-        if let Some(ref g) = grip_win {
-            let pill_for_grip = win.clone();
-            let syncing_grip = syncing.clone();
-            g.on_window_event(move |ev| {
-                if let WindowEvent::Moved(pos) = ev {
-                    if syncing_grip.load(std::sync::atomic::Ordering::Relaxed) {
-                        return;
-                    }
-                    let Some(cur) = get_hwnd_rect(scrcpy_hwnd) else {
-                        return;
-                    };
-                    let cur_w = (cur.right - cur.left).max(220);
-                    let w_by_x = pos.x - 6 - cur.left;
-                    let w_by_y = ((pos.y + grip_h - cur.top) as f64 * aspect).round() as i32;
-                    let new_w = if (w_by_x - cur_w).abs() >= (w_by_y - cur_w).abs() {
-                        w_by_x
-                    } else {
-                        w_by_y
-                    }
-                    .max(220);
-                    let new_h = ((new_w as f64 / aspect).round() as i32).max(320);
-                    resize_hwnd(scrcpy_hwnd, new_w, new_h);
-                    syncing_grip.store(true, std::sync::atomic::Ordering::Relaxed);
-                    let _ = pill_for_grip.set_position(tauri::PhysicalPosition::new(
-                        cur.left + (new_w - pill_w) / 2,
-                        (cur.top - pill_h - 4).max(4),
-                    ));
-                    syncing_grip.store(false, std::sync::atomic::Ordering::Relaxed);
-                }
-            });
-        }
-
         let mut guard = manager.inner.lock().unwrap();
         if let Some(proc) = guard.get_mut(&session_id) {
             proc.pill_window_label = Some(pill_label);
+            proc.scrcpy_hwnd = Some(scrcpy_hwnd);
+            proc.aspect_ratio = aspect;
+            proc.pill_w = pill_w;
+            proc.pill_h = pill_h;
+            proc.grip_h = grip_h;
             if grip_win.is_some() {
                 proc.grip_window_label = Some(grip_label);
             }

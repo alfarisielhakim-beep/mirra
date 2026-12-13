@@ -132,6 +132,19 @@ fn stop_session(app: AppHandle, state: State<'_, AppState>, session_id: String) 
 }
 
 #[tauri::command]
+fn resize_mirror_session(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: String,
+    pointer_x: i32,
+    pointer_y: i32,
+) {
+    state
+        .sessions
+        .resize_mirror_session(&app, &session_id, pointer_x, pointer_y);
+}
+
+#[tauri::command]
 fn stop_all_sessions(app: AppHandle, state: State<'_, AppState>) {
     state.sessions.stop_all(Some(&app));
 }
@@ -357,6 +370,7 @@ pub fn run() {
             start_mirroring,
             start_app_window,
             stop_session,
+            resize_mirror_session,
             stop_all_sessions,
             transfer_file_or_apk,
             pick_files,

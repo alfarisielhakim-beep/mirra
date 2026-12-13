@@ -37,6 +37,8 @@ export const api = {
   }) => invoke<AppSession>("start_app_window", params),
   stopSession: (sessionId: string) =>
     invoke<void>("stop_session", { sessionId }),
+  resizeMirrorSession: (sessionId: string, pointerX: number, pointerY: number) =>
+    invoke<void>("resize_mirror_session", { sessionId, pointerX, pointerY }),
   stopAllSessions: () => invoke<void>("stop_all_sessions"),
   transferFileOrApk: (params: {
     deviceSerial: string;
