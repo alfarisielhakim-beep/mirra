@@ -656,6 +656,70 @@ struct WinRect {
 }
 
 #[cfg(target_os = "windows")]
+fn get_hwnd_rect(hwnd: isize) -> Option<WinRect> {
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetWindowRect(h_wnd: isize, lp_rect: *mut WinRect) -> i32;
+    }
+
+    let mut rect = WinRect {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    unsafe {
+        if GetWindowRect(hwnd, &mut rect) != 0 {
+            Some(rect)
+        } else {
+            None
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn enable_borderless_resize(hwnd: isize) {
+    const GWL_STYLE: i32 = -16;
+    const WS_THICKFRAME: isize = 0x0004_0000;
+    const SWP_NOSIZE: u32 = 0x0001;
+    const SWP_NOMOVE: u32 = 0x0002;
+    const SWP_NOZORDER: u32 = 0x0004;
+    const SWP_NOACTIVATE: u32 = 0x0010;
+    const SWP_FRAMECHANGED: u32 = 0x0020;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetWindowLongPtrW(h_wnd: isize, n_index: i32) -> isize;
+        fn SetWindowLongPtrW(h_wnd: isize, n_index: i32, dw_new_long: isize) -> isize;
+        fn SetWindowPos(
+            h_wnd: isize,
+            h_wnd_insert_after: isize,
+            x: i32,
+            y: i32,
+            cx: i32,
+            cy: i32,
+            u_flags: u32,
+        ) -> i32;
+    }
+
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        if style != 0 && (style & WS_THICKFRAME) == 0 {
+            SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_THICKFRAME);
+            SetWindowPos(
+                hwnd,
+                0,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            );
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
 fn move_hwnd(hwnd: isize, x: i32, y: i32) {
     const SWP_NOSIZE: u32 = 0x0001;
     const SWP_NOZORDER: u32 = 0x0004;
@@ -696,7 +760,6 @@ fn setup_borderless_window_and_pill(
         fn EnumWindows(lp_enum_func: extern "system" fn(isize, isize) -> i32, l_param: isize) -> i32;
         fn GetWindowThreadProcessId(h_wnd: isize, lpdw_process_id: *mut u32) -> u32;
         fn IsWindowVisible(h_wnd: isize) -> i32;
-        fn GetWindowRect(h_wnd: isize, lp_rect: *mut WinRect) -> i32;
     }
 
     #[link(name = "dwmapi")]
@@ -757,17 +820,11 @@ fn setup_borderless_window_and_pill(
         return;
     }
 
-    let mut rect = WinRect {
-        left: 0,
-        top: 0,
-        right: 0,
-        bottom: 0,
+    enable_borderless_resize(scrcpy_hwnd);
+
+    let Some(rect) = get_hwnd_rect(scrcpy_hwnd) else {
+        return;
     };
-    unsafe {
-        if GetWindowRect(scrcpy_hwnd, &mut rect) == 0 {
-            return;
-        }
-    }
 
     let app_h = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -816,7 +873,10 @@ fn setup_borderless_window_and_pill(
 
         win.on_window_event(move |ev| {
             if let WindowEvent::Moved(pos) = ev {
-                let target_x = pos.x - (scrcpy_w - pill_w) / 2;
+                let live_w = get_hwnd_rect(scrcpy_hwnd)
+                    .map(|r| (r.right - r.left).max(180))
+                    .unwrap_or(scrcpy_w);
+                let target_x = pos.x - (live_w - pill_w) / 2;
                 let target_y = pos.y + pill_h + 4;
                 move_hwnd(scrcpy_hwnd, target_x, target_y);
             }
