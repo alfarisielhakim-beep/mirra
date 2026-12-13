@@ -34,7 +34,7 @@ Command-line `scrcpy` and `adb` are fast and reliable, but non-technical users s
 ## Capabilities
 
 - **Multi-device rail:** Polls USB and Wi-Fi devices every 2 seconds, showing model, Android version, battery percentage, charging state, and connection transport.
-- **Stream presets and quality controls:** Switch between Performance (720p, 4 Mbps), Balanced (1080p, 8 Mbps), Ultra (1440p, 16 Mbps), or custom resolution, FPS, and bitrate. Includes toggles for Turn Screen Off, Audio Forwarding, Stay Awake, and Always on Top.
+- **Stream presets and quality controls:** Switch between Performance (720p, 4 Mbps), Balanced (1080p, 8 Mbps), Ultra (1440p, 16 Mbps), or custom resolution, FPS, and bitrate. Includes toggles for Borderless (rounded-corner window with a floating drag pill and edge resizing), Turn Screen Off, Audio Forwarding, Stay Awake, and Always on Top.
 - **DeX-style app windows:** Scans launchable Android apps via `scrcpy --list-apps`, extracts and caches launcher icons from the device APK, and opens individual apps inside isolated virtual displays (`--new-display=<size> --start-app=+<pkg>`). Supports Phone, Tablet, and Desktop display presets plus Pinned Favorites.
 - **File push and APK install:** Drag files or `.apk` packages onto the dropzone, or pick them with the file dialog. Regular files push to `/sdcard/Download`; `.apk` files install via `adb install -r`.
 - **Wireless handoff and pairing:**
