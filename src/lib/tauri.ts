@@ -31,8 +31,8 @@ export const api = {
     deviceName: string;
     appInfo: AndroidAppInfo;
     displayPreset: VirtualDisplayPreset;
-    audioEnabled: boolean;
-    alwaysOnTop: boolean;
+    mirrorConfig: MirrorConfig;
+    singleDexWindow: boolean;
     isMock: boolean;
   }) => invoke<AppSession>("start_app_window", params),
   stopSession: (sessionId: string) =>

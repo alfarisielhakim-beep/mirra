@@ -37,10 +37,14 @@ const DEFAULT_SETTINGS: AppSettings = {
     stayAwake: true,
     alwaysOnTop: false,
     borderless: true,
+    gamingInput: false,
+    videoCodec: "h264",
+    audioCodec: "aac",
   },
   virtualDisplayPreset: "desktop",
   pinnedApps: [],
   minimizeToTray: true,
+  singleDexWindow: true,
 };
 
 export function App() {
@@ -264,8 +268,14 @@ export function App() {
                     : [...settings.pinnedApps, pkg];
                   handleUpdateSettings({ ...settings, pinnedApps });
                 }}
-                audioEnabled={settings.mirrorDefaults.audioEnabled}
-                alwaysOnTop={settings.mirrorDefaults.alwaysOnTop}
+                mirrorConfig={settings.mirrorDefaults}
+                singleDexWindow={settings.singleDexWindow}
+                onToggleSingleDexWindow={() =>
+                  handleUpdateSettings({
+                    ...settings,
+                    singleDexWindow: !settings.singleDexWindow,
+                  })
+                }
                 onError={showToast}
               />
             )}

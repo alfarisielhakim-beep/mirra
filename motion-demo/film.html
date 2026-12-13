@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mirra — Launch Film (9:16 Motionmaxxed)</title>
+<meta name="viewport" content="width=1080, height=1920">
+<link rel="stylesheet" href="./runtime/fonts.css">
+<style>
+/* ACCENT = Mirra active connection / action (#6366F1 indigo + #38BDF8 cyan from the dual-screen mark) */
+:root {
+  --ground: #0A0B10;
+  --ground-light: #ECEEF3;
+  --ink: #F5F7FA;
+  --ink-dark: #101218;
+  --accent: #6366F1;
+  --cyan: #38BDF8;
+  --emerald: #10B981;
+  --font: "Inter", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+
+#main {
+  position: absolute;
+  left: 0; top: 0;
+  width: 1080px; height: 1920px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 36% at 50% 42%, rgba(99, 102, 241, 0.22) 0%, rgba(99, 102, 241, 0) 100%),
+    radial-gradient(ellipse 90% 70% at 50% 62%, #131522 0%, #0A0B10 62%, #06070A 100%);
+  color: var(--ink);
+  font-family: var(--font);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle static film grain prevents radial gradient banding */
+#grain {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0.045; mix-blend-mode: screen; pointer-events: none; z-index: 80;
+}
+
+.scene { position: absolute; inset: 0; }
+.cam { position: absolute; inset: 0; }
+
+/* Architectural studio floor & light plates */
+.light-studio {
+  background:
+    radial-gradient(ellipse 64% 34% at 50% 56%, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 95% 80% at 50% 35%, #F2F4F8 0%, #E3E7F0 58%, #CFD5E3 100%);
+  color: var(--ink-dark);
+}
+
+.dark-studio {
+  background:
+    radial-gradient(ellipse 64% 36% at 50% 46%, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0) 100%),
+    radial-gradient(ellipse 88% 72% at 50% 50%, #141726 0%, #0A0B10 65%, #06070A 100%);
+  color: var(--ink);
+}
+
+/* Typography (Inter variable 400-560, tight tracking, sentence case) */
+.stmt {
+  position: absolute;
+  left: 96px; width: 888px;
+  text-align: center;
+  font-size: 112px;
+  line-height: 124px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  white-space: pre;
+}
+
+.stmt-sub {
+  position: absolute;
+  left: 96px; width: 888px;
+  text-align: center;
+  font-size: 56px;
+  line-height: 68px;
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  white-space: pre;
+}
+
+/* Real captured Mirra UI plates — framed like physical glass hardware */
+.ui-plate {
+  position: absolute;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 46px 120px rgba(0, 0, 0, 0.78),
+    0 0 80px rgba(99, 102, 241, 0.22);
+  background: #09090B;
+}
+.ui-plate img { width: 100%; height: auto; display: block; }
+
+.phone-plate {
+  position: absolute;
+  width: 600px;
+  padding: 16px;
+  border-radius: 56px;
+  background: linear-gradient(155deg, #2D303D 0%, #11131B 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 54px 130px rgba(0, 0, 0, 0.78),
+    0 0 84px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+.phone-plate .screen {
+  width: 100%;
+  border-radius: 42px;
+  overflow: hidden;
+  background: #09090B;
+}
+.phone-plate img { width: 100%; height: auto; display: block; }
+
+/* Captured QR Pairing glass tile */
+.qr-card {
+  position: absolute;
+  width: 344px;
+  padding: 26px;
+  border-radius: 30px;
+  background: rgba(18, 20, 30, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65), 0 0 48px rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.qr-box {
+  width: 196px; height: 196px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.qr-laser {
+  position: absolute;
+  left: 10px; right: 10px; top: 14px; height: 5px;
+  border-radius: 99px;
+  background: var(--cyan);
+  box-shadow: 0 0 20px 5px rgba(56, 189, 248, 0.85);
+}
+
+/* Hero Resolution Number (spent ONCE in the film) */
+.hero-stat-num {
+  position: absolute;
+  left: 96px; width: 888px; top: 1120px;
+  text-align: center;
+  font-size: 210px;
+  line-height: 220px;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* WebGL 3D hero layer */
+#gl {
+  position: absolute;
+  left: 0; top: 0;
+  width: 1080px; height: 1920px;
+  display: block;
+  pointer-events: none;
+}
+
+/* Crisp SVG Pointer Cursor (tip at 0,0) */
+#cursor {
+  position: absolute;
+  left: 0; top: 0;
+  width: 78px; height: 78px;
+  z-index: 70;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+/* Live Mirra Captured Toggle Row (Shot 4B) */
+.live-toggles-stage {
+  position: absolute;
+  left: 60px; width: 960px; top: 610px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+  transform-style: preserve-3d;
+}
+.live-tog {
+  padding: 30px 28px;
+  border-radius: 26px;
+  background: linear-gradient(155deg, rgba(28, 30, 42, 0.96), rgba(14, 15, 22, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.live-tog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.live-tog-track {
+  width: 76px; height: 42px;
+  border-radius: 99px;
+  background: #27272A;
+  padding: 5px;
+  position: relative;
+}
+.live-tog-knob {
+  width: 32px; height: 32px;
+  border-radius: 99px;
+  background: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.live-tog-name { font-size: 32px; font-weight: 600; color: #F5F7FA; letter-spacing: -0.02em; }
+.live-tog-sub { font-size: 22px; font-weight: 400; color: #94A3B8; margin-top: 4px; }
+
+/* Specular sweep overlay on 3D UI plates */
+.plate-glare {
+  position: absolute;
+  top: -30%; left: -120%;
+  width: 60%; height: 160%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.18) 50%, transparent 80%);
+  transform: rotate(12deg);
+  pointer-events: none;
+}
+
+/* Glowing focus highlight box for Stream Quality Ultra */
+.focus-ring {
+  position: absolute;
+  border-radius: 20px;
+  border: 3px solid var(--cyan);
+  box-shadow: 0 0 36px rgba(56, 189, 248, 0.65), inset 0 0 24px rgba(99, 102, 241, 0.25);
+  pointer-events: none;
+}
+
+/* Final Brand Lockup */
+.lockup {
+  position: absolute;
+  left: 96px; width: 888px; top: 760px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+.lockup-row {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.lockup-row img {
+  width: 126px; height: 126px;
+  border-radius: 30px;
+  box-shadow: 0 24px 70px rgba(99, 102, 241, 0.42);
+}
+.lockup-name {
+  font-size: 124px;
+  line-height: 128px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+</style>
+</head>
+<body>
+<div id="main">
+  <svg id="grain" viewBox="0 0 1080 1920" preserveAspectRatio="none" aria-hidden="true">
+    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="11"/></filter>
+    <rect width="100%" height="100%" filter="url(#n)"/>
+  </svg>
+
+  <!-- ============ ACT 1: KINETIC HOOK (f0 - f96 / 0.0 - 3.2s) ============ -->
+  <section id="s1a" class="scene dark-studio">
+    <div id="h1" class="stmt" style="top: 840px;">Your Android,</div>
+  </section>
+  <section id="s1b" class="scene light-studio">
+    <div id="h2" class="stmt" style="top: 840px; color: var(--ink-dark);">inside Windows.</div>
+  </section>
+  <section id="s1c" class="scene dark-studio">
+    <div id="h3" class="stmt" style="top: 840px;">No terminal.</div>
+  </section>
+
+  <!-- ============ ACT 2: REAL 3D HERO MARK (f96 - f216 / 3.2 - 7.2s) ============ -->
+  <section id="s2" class="scene dark-studio">
+    <div id="cam2" class="cam">
+      <canvas id="gl"></canvas>
+      <div id="h2-line" class="stmt-sub" style="top: 1415px; color: var(--ink);">Every phone. One window.</div>
+    </div>
+  </section>
+
+  <!-- ============ SHOT 3A: DUTCH-ANGLE 3D PHONE + LIVE QR SCAN (f216 - f276 / 7.2 - 9.2s) ============ -->
+  <section id="s3a" class="scene light-studio" style="perspective: 1200px;">
+    <div id="cam3a" class="cam" style="transform-style: preserve-3d;">
+      <div id="s3-title" class="stmt-sub" style="top: 295px; color: var(--ink-dark); font-size: 68px; line-height: 78px;">Plug in, or scan once.</div>
+      <div id="s3-phone" class="phone-plate" data-ui="captured" style="left: 115px; top: 470px;">
+        <div class="screen"><img src="./assets/preview-phone.png" alt="Mirra Phone Window"></div>
+      </div>
+      <div id="s3-qr" class="qr-card" data-ui="captured" style="left: 615px; top: 930px;">
+        <div class="qr-box">
+          <svg width="164" height="164" viewBox="0 0 21 21" fill="#09090B" shape-rendering="crispEdges">
+            <path d="M0,0h7v7h-7z M1,1v5h5v-5z M2,2h3v3h-3z" />
+            <path d="M14,0h7v7h-7z M15,1v5h5v-5z M16,2h3v3h-3z" />
+            <path d="M0,14h7v7h-7z M1,15v5h5v-5z M2,16h3v3h-3z" />
+            <path d="M9,0h2v2h-2z M11,2h2v2h-2z M8,4h3v2h-3z M9,8h3v3h-3z M13,8h2v2h-2z M16,9h3v2h-3z M8,12h2v3h-2z M11,13h3v2h-3z M15,12h2v3h-2z M18,14h3v2h-3z M9,17h2v4h-2z M12,16h3v2h-3z M16,17h2v4h-2z M19,18h2v3h-2z M0,9h3v2h-3z M4,8h3v3h-3z M2,11h3v2h-3z" />
+          </svg>
+          <div id="s3-laser" class="qr-laser"></div>
+        </div>
+        <div style="font-size: 26px; font-weight: 600; color: #F5F7FA;">Wireless QR</div>
+        <div id="s3-qr-state" style="font-size: 20px; font-weight: 600; color: var(--cyan);">Android 11+ mDNS</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SHOT 3B: OPPOSITE-PARALLAX 3D MULTI-DEVICE FAN (f276 - f336 / 9.2 - 11.2s) ============ -->
+  <section id="s3b" class="scene dark-studio" style="perspective: 1100px;">
+    <div id="cam3b" class="cam" style="transform-style: preserve-3d;">
+      <div id="s3b-p1" class="phone-plate" data-ui="captured" style="left: -130px; top: 260px; width: 490px; border-radius: 46px; padding: 12px;">
+        <div class="screen" style="border-radius: 36px;"><img src="./assets/preview-phone.png" alt="Device Left"></div>
+      </div>
+      <div id="s3b-p2" class="phone-plate" data-ui="captured" style="left: 720px; top: 820px; width: 490px; border-radius: 46px; padding: 12px;">
+        <div class="screen" style="border-radius: 36px;"><img src="./assets/preview-phone.png" alt="Device Right"></div>
+      </div>
+      <div id="s3b-title" class="stmt" style="top: 820px; font-size: 92px; line-height: 106px;">USB or Wi-Fi.
+One click.</div>
+    </div>
+  </section>
+
+  <!-- ============ SHOT 4A: 3D ISOMETRIC MACRO FLY-OVER + 1440p (f336 - f402 / 11.2 - 13.4s) ============ -->
+  <section id="s4a" class="scene dark-studio" style="perspective: 1100px;">
+    <div id="cam4a" class="cam" style="transform-style: preserve-3d;">
+      <div id="s4-ui" class="ui-plate" data-ui="captured" style="left: -410px; top: 210px; width: 1740px;">
+        <img src="./assets/preview.png" alt="Mirra Stream Quality">
+        <div id="s4-focus" class="focus-ring" style="left: 1094px; top: 432px; width: 306px; height: 104px;"></div>
+        <div id="s4-glare" class="plate-glare"></div>
+      </div>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; top: 1040px; height: 880px; background: linear-gradient(180deg, rgba(10,11,16,0) 0%, rgba(10,11,16,0.94) 24%, #0A0B10 50%); pointer-events: none;"></div>
+    <div id="s4-num" class="hero-stat-num" style="top: 1170px;">1440p</div>
+    <div id="s4-cap" class="stmt-sub" style="top: 1395px; font-size: 46px; color: var(--cyan);">60 fps · 16 Mbps Ultra</div>
+  </section>
+
+  <!-- ============ SHOT 4B: 3D TRACKING SHOT ACROSS LIVE FLIPPING TOGGLES (f402 - f468 / 13.4 - 15.6s) ============ -->
+  <section id="s4b" class="scene dark-studio" style="perspective: 1100px;">
+    <div id="s4b-title" class="stmt-sub" style="top: 340px; font-size: 68px; line-height: 78px;">Toggle every control live.</div>
+    <div id="cam4b" class="cam" style="transform-style: preserve-3d;">
+      <div id="s4b-grid" class="live-toggles-stage" data-ui="captured">
+        <div id="lt-1" class="live-tog">
+          <div class="live-tog-top">
+            <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(99,102,241,0.22); border: 1px solid rgba(99,102,241,0.5);"></div>
+            <div id="ltt-1" class="live-tog-track"><div id="ltk-1" class="live-tog-knob"></div></div>
+          </div>
+          <div><div class="live-tog-name">Borderless</div><div class="live-tog-sub">Hide title bar</div></div>
+        </div>
+        <div id="lt-2" class="live-tog">
+          <div class="live-tog-top">
+            <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.45);"></div>
+            <div id="ltt-2" class="live-tog-track"><div id="ltk-2" class="live-tog-knob"></div></div>
+          </div>
+          <div><div class="live-tog-name">Turn Screen Off</div><div class="live-tog-sub">Save phone battery</div></div>
+        </div>
+        <div id="lt-3" class="live-tog">
+          <div class="live-tog-top">
+            <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(99,102,241,0.22); border: 1px solid rgba(99,102,241,0.5);"></div>
+            <div id="ltt-3" class="live-tog-track"><div id="ltk-3" class="live-tog-knob"></div></div>
+          </div>
+          <div><div class="live-tog-name">Audio Forwarding</div><div class="live-tog-sub">Stream to PC speakers</div></div>
+        </div>
+        <div id="lt-4" class="live-tog">
+          <div class="live-tog-top">
+            <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.45);"></div>
+            <div id="ltt-4" class="live-tog-track"><div id="ltk-4" class="live-tog-knob"></div></div>
+          </div>
+          <div><div class="live-tog-name">Stay Awake</div><div class="live-tog-sub">Prevent sleep</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SHOT 5: 3D BANKING CONTROL CENTER + DIVE CLICK + Y-AXIS FLIP (f468 - f606 / 15.6 - 20.2s) ============ -->
+  <section id="s5" class="scene dark-studio" style="perspective: 1200px;">
+    <div id="cam5" class="cam" style="transform-style: preserve-3d;">
+      <div id="s5-ui" class="ui-plate" data-ui="captured" style="left: -130px; top: 430px; width: 1340px;">
+        <img src="./assets/preview.png" alt="Mirra Mirror Panel">
+        <div id="s5-glare" class="plate-glare"></div>
+      </div>
+    </div>
+    <svg id="cursor" viewBox="0 0 64 64" fill="none">
+      <path d="M4 4 L4 46 L16 35 L25 52 L33 48 L24 31 L40 31 Z" fill="#FFFFFF" stroke="#4F46E5" stroke-width="3.5" stroke-linejoin="round"/>
+    </svg>
+  </section>
+
+  <!-- ============ ACT 6: DEX-STYLE APP WINDOWS (f606 - f744 / 20.2 - 24.8s) ============ -->
+  <section id="s6" class="scene light-studio" style="perspective: 1200px;">
+    <div id="cam6" class="cam" style="transform-style: preserve-3d;">
+      <div id="s6-title" class="stmt-sub" style="top: 295px; color: var(--ink-dark); font-size: 66px; line-height: 76px;">Launch any app as a window.</div>
+      <div id="s6-ui" class="ui-plate" data-ui="captured" style="left: -180px; top: 455px; width: 1420px;">
+        <img src="./assets/preview-apps.png" alt="Mirra DeX Apps">
+      </div>
+      <div id="s6-phone" class="phone-plate" data-ui="captured" style="left: 560px; top: 830px; width: 390px; border-radius: 42px; padding: 11px;">
+        <div class="screen" style="border-radius: 32px;"><img src="./assets/preview-phone.png" alt="Mirra Floating Window"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACT 7: DROP FILES & APKS + STACK STATEMENT (f623 - f836 / 20.76 - 27.86s) ============ -->
+  <section id="s7a" class="scene dark-studio" style="perspective: 1200px;">
+    <div id="cam7a" class="cam" style="transform-style: preserve-3d;">
+      <div id="s7a-ui" class="ui-plate" data-ui="captured" style="left: -340px; top: 530px; width: 1700px;">
+        <img src="./assets/preview.png" alt="Mirra Dropzone">
+      </div>
+      <div id="s7a-apk" data-ui="captured" style="position: absolute; left: 310px; top: 1070px; width: 460px; padding: 24px 28px; border-radius: 22px; background: rgba(15, 17, 26, 0.94); border: 2px solid var(--cyan); box-shadow: 0 32px 80px rgba(0,0,0,0.75), 0 0 44px rgba(56,189,248,0.28); display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <div style="font-size: 30px; font-weight: 600; color: #F5F7FA; letter-spacing: -0.02em;">app-release.apk</div>
+          <div id="s7a-apk-sub" style="font-size: 22px; font-weight: 500; color: var(--cyan); margin-top: 4px;">adb install -r</div>
+        </div>
+        <div id="s7a-apk-badge" style="padding: 8px 16px; border-radius: 12px; background: rgba(56,189,248,0.16); font-size: 22px; font-weight: 600; color: var(--cyan);">APK</div>
+      </div>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 480px; background: linear-gradient(180deg, #0A0B10 45%, rgba(10,11,16,0) 100%); pointer-events: none;"></div>
+    <div id="s7a-line" class="stmt-sub" style="top: 300px; font-size: 68px; line-height: 78px;">Drop files. Install APKs.</div>
+  </section>
+  <section id="s7b" class="scene dark-studio">
+    <div id="h7b" class="stmt" style="top: 800px; font-size: 86px; line-height: 102px;">Built on Tauri, Rust,
+and scrcpy.</div>
+  </section>
+
+  <!-- ============ ACT 8: CLEAN BRAND CLOSE (f852 - f990 / 28.4 - 33.0s) ============ -->
+  <section id="s8" class="scene dark-studio">
+    <div id="lockup" class="lockup">
+      <div class="lockup-row">
+        <img src="./assets/icon.png" alt="Mirra">
+        <div class="lockup-name">Mirra</div>
+      </div>
+    </div>
+    <div id="s8-sub" class="stmt-sub" style="top: 945px; font-size: 46px; line-height: 58px; color: #C7D2FE;">Android Control Center for Windows.</div>
+  </section>
+</div>
+
+<script src="./runtime/vendor/gsap.min.js"></script>
+<script src="./runtime/motion.js"></script>
+<script>
+const FPS = 60;
+const f = (sec) => Math.round(sec * FPS);
+const M = Motion.film({ fps: FPS, duration: 33, width: 1080, height: 1920, clock: 'smooth' });
+const ACCENT = '#6366F1';
+const CYAN = '#38BDF8';
+
+// =========================================================================
+// ACT 1: KINETIC HOOK — 60fps LOCKED TO ref-audio.wav PEAKS (0.20s, 1.20s, 2.22s -> breath 3.04s)
+// =========================================================================
+M.show('#s1a', 0, f(1.20));
+M.words('#h1', { at: f(0.14), mech: 'rise', dist: 96, gaps: [8], frames: 22, ease: 'softLand', smear: true, accent: { color: CYAN, frames: 36, word: -1 } });
+M.kf('#h1', 'scale', [[f(0.14), 1.0], [f(0.94), 1.04], [f(1.20), 1.15, 'accelExit']]);
+
+M.cut(f(1.20), { hide: ['#s1a'], show: ['#s1b'] });
+M.words('#h2', { at: f(1.20), mech: 'rise', dist: 100, gaps: [8], frames: 22, ease: 'snapSettle', smear: true, accent: { color: ACCENT, frames: 40, word: -1 } });
+M.kf('#h2', 'scale', [[f(1.20), 1.0], [f(1.94), 1.04], [f(2.22), 1.15, 'accelExit']]);
+
+M.cut(f(2.22), { hide: ['#s1b'], show: ['#s1c'] });
+M.words('#h3', { at: f(2.22), mech: 'shrink', dist: 1.45, gaps: [8], frames: 20, ease: 'snapSettle', smear: true, accent: { color: ACCENT, frames: 40, word: -1 } });
+M.exit('#h3', { at: f(2.70), frames: 26, ease: 'accelExit', to: { x: -190, scale: 0.92, blur: 10 }, smear: { axis: 'x', px: 38, frames: 8 } });
+
+// =========================================================================
+// ACT 2: REAL THREE.JS 3D HERO — OPENS AT 3.20s SFX, LOCKS AT 3.70s BASS, DIVES AT 4.80s DROP
+// =========================================================================
+M.cut(f(3.20), { hide: ['#s1c'], show: ['#s2'] });
+
+function roundedFramePath(x, y, w, h, r, t) {
+  const outer = `M ${x + r} ${y} H ${x + w - r} Q ${x + w} ${y} ${x + w} ${y + r} V ${y + h - r} Q ${x + w} ${y + h} ${x + w - r} ${y + h} H ${x + r} Q ${x} ${y + h} ${x} ${y + h - r} V ${y + r} Q ${x} ${y} ${x + r} ${y} Z`;
+  const ix = x + t, iy = y + t, iw = w - t * 2, ih = h - t * 2, ir = Math.max(4, r - t * 0.55);
+  const inner = `M ${ix + ir} ${iy} Q ${ix} ${iy} ${ix} ${iy + ir} V ${iy + ih - ir} Q ${ix} ${iy + ih} ${ix + ir} ${iy + ih} H ${ix + iw - ir} Q ${ix + iw} ${iy + ih} ${ix + iw} ${iy + ih - ir} V ${iy + ir} Q ${ix + iw} ${iy} ${ix + iw - ir} ${iy} Z`;
+  return outer + ' ' + inner;
+}
+
+const DESKTOP_SVG = roundedFramePath(-108, -82, 152, 114, 18, 22);
+const PHONE_SVG   = roundedFramePath(-8, -32, 108, 152, 18, 22);
+
+M.hero3d('#gl', {
+  envMap: 'studio',
+  toneMapping: 'neutral',
+  exposure: 1.25,
+  key: { position: [-5, 6, 7], intensity: 2.6 },
+  rim: { position: [6, 2.5, -5], intensity: 4.5 },
+  ground: { y: -2.35, opacity: 0.36 },
+  camera: { fov: 32, position: [0, 0.2, 12.5], target: [0, -0.3, 0] },
+  objects: [
+    { id: 'mark', kind: 'group' },
+    {
+      id: 'desktop', parent: 'mark', kind: 'logo', svg: DESKTOP_SVG, center: false,
+      perUnit: 0.0145, ref: 3.2, depth: 0.14, bevelThickness: 0.032, bevelSize: 0.024,
+      material: 'satin', color: '#6366F1',
+      materialParams: { metalness: 0.82, roughness: 0.24, clearcoat: 0.85, clearcoatRoughness: 0.06, warp: { amount: 0.08, scale: 0.9 } }
+    },
+    {
+      id: 'phone', parent: 'mark', kind: 'logo', svg: PHONE_SVG, center: false,
+      perUnit: 0.0145, ref: 3.2, depth: 0.16, bevelThickness: 0.038, bevelSize: 0.026,
+      material: 'brandPlastic', color: '#38BDF8',
+      materialParams: { roughness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.04 }
+    },
+  ],
+  state: (t, o, { key, pulse }) => {
+    const startT = 3.20;
+    const endT   = 4.80;
+    const active = t >= startT - 0.08 && t <= endT + 0.08;
+    const localT = Math.max(0, t - startT);
+    const lockT  = 0.50; // 3.70s exact bass drop!
+    const since = Math.max(0, localT - lockT);
+    const wob = 0.06 * Math.exp(-since * 8.5) * Math.sin(since * 46) * (localT >= lockT ? 1 : 0);
+    const rot = key(localT, [
+      [0,    [0.52, -1.55, 0.16]],
+      [0.50, [0.10, -0.28, 0.0], 'snapSettle'],
+      [1.25, [0.04, 0.18, 0.0],  'cruise'],
+      [1.60, [0.0, 0.0, 0.0],    'accelExit']
+    ]);
+    return {
+      camera: {
+        position: key(localT, [
+          [0,    [1.4, 0.8, 14.2]],
+          [0.55, [0.0, 0.25, 11.2], 'snapSettle'],
+          [1.25, [-0.15, 0.2, 10.4], 'cruise'],
+          [1.60, [0.0, 0.1, 2.8],   'accelExit']
+        ]),
+        target: [0, -0.35, 0],
+        fov: 32
+      },
+      objects: {
+        mark: {
+          visible: active,
+          position: key(localT, [[0, [0.35, -0.35, -2.0]], [0.50, [0, 0.1, 0], 'snapSettle']]),
+          rotation: [rot[0] + wob * 0.5, rot[1], rot[2] + wob]
+        },
+        phone: {
+          position: key(localT, [[0.04, [0.7, 2.8, 1.2]], [lockT, [0, 0, 0.32], 'snapSettle']])
+        }
+      },
+      keyPosition: key(localT, [[0, [-6, 6.5, 6]], [1.55, [3.5, 5.5, 7.5], 'cruise']]),
+      keyIntensity: 2.5 + 2.6 * pulse(localT, lockT + 0.02, 0.10)
+    };
+  }
+});
+
+M.words('#h2-line', { at: f(3.70), mech: 'rise', dist: 64, gaps: [6, 6, 6], frames: 20, ease: 'snapSettle', smear: true, accent: { color: CYAN, frames: 36, word: -1 } });
+M.kf('#h2-line', 'scale', [[f(3.70), 1], [f(4.47), 1.04], [f(4.80), 1.20, 'accelExit']]);
+
+// =========================================================================
+// SHOT 3A: DUTCH-ANGLE 3D PHONE + QR LASER — CUT 4.80s, QR 5.29s, SCAN 5.80s->6.47s
+// =========================================================================
+M.cut(f(4.80), { hide: ['#s2'], show: ['#s3a'] });
+M.words('#s3-title', { at: f(4.80), mech: 'rise', dist: 64, gaps: [6, 6, 8, 6], frames: 20, ease: 'snapSettle', smear: true, accent: { color: ACCENT, frames: 40, word: -1 } });
+M.enter('#s3-phone', { at: f(4.80), frames: 24, ease: 'snapSettle', from: { y: 320, scale: 0.86 }, smear: { axis: 'y', px: 34, frames: 8 } });
+M.kf('#s3-phone', 'rotateY', [[f(4.80), -28], [f(5.80), -8, 'softLand'], [f(6.83), 10, 'gentleIn']]);
+M.kf('#s3-phone', 'rotateX', [[f(4.80), 16], [f(5.80), 6, 'softLand'], [f(6.83), 2, 'cruise']]);
+M.kf('#s3-phone', 'rotateZ', [[f(4.80), -5], [f(6.83), 2, 'glide']]);
+
+M.enter('#s3-qr', { at: f(5.29), frames: 22, ease: 'snapSettle', from: { x: 220, scale: 0.84 }, smear: { axis: 'x', px: 28, frames: 6 } });
+M.kf('#s3-qr', 'z', [[f(5.29), 180], [f(6.83), 180]]);
+M.kf('#s3-qr', 'rotateY', [[f(5.29), 24], [f(6.06), -6, 'softLand'], [f(6.83), -14, 'cruise']]);
+M.kf('#s3-laser', 'y', [[f(5.80), 0], [f(6.47), 152, 'softInOut']]);
+M.kf('#s3-laser', 'opacity', [[f(5.74), 0], [f(5.86), 1], [f(6.42), 1], [f(6.54), 0]]);
+M.kf('#s3-qr-state', 'color', [[f(6.42), '#38BDF8'], [f(6.47), '#10B981']]);
+M.kf('#cam3a', 'scale', [[f(4.80), 1.0], [f(6.47), 1.06, 'glide'], [f(6.83), 1.24, 'accelExit']]);
+
+// =========================================================================
+// SHOT 3B: OPPOSITE-PARALLAX 3D MULTI-DEVICE FAN — CUT 6.83s, P2 7.25s, PUNCH 8.34s -> SMOOTH Z-PUSH INTO 4A AT 9.81s
+// =========================================================================
+M.cut(f(6.83), { hide: ['#s3a'], show: ['#s3b'] });
+M.words('#s3b-title', { at: f(6.83), mech: 'shrink', dist: 1.35, gaps: [6, 6, 8, 6], frames: 20, ease: 'snapSettle', smear: true, accent: { color: CYAN, frames: 40, word: -1 } });
+M.enter('#s3b-p1', { at: f(6.83), frames: 24, ease: 'snapSettle', from: { x: -240, y: -140, scale: 0.85 }, smear: { axis: 'x', px: 30, frames: 6 } });
+M.enter('#s3b-p2', { at: f(7.25), frames: 24, ease: 'snapSettle', from: { x: 240, y: 140, scale: 0.85 }, smear: { axis: 'x', px: 30, frames: 6 } });
+M.kf('#s3b-p1', 'rotateY', [[f(6.83), 30], [f(8.34), 18, 'glide'], [f(9.45), 10, 'glide'], [f(9.81), -8, 'accelExit']]);
+M.kf('#s3b-p1', 'rotateX', [[f(6.83), 12], [f(9.45), 4, 'glide']]);
+M.kf('#s3b-p1', 'y', [[f(6.83), 0], [f(9.45), 84, 'glide']]);
+M.kf('#s3b-p1', 'x', [[f(9.45), 0], [f(9.81), -140, 'accelExit']]);
+M.kf('#s3b-p2', 'rotateY', [[f(7.25), -30], [f(8.34), -18, 'glide'], [f(9.45), -10, 'glide'], [f(9.81), 8, 'accelExit']]);
+M.kf('#s3b-p2', 'rotateX', [[f(7.25), -10], [f(9.45), -4, 'glide']]);
+M.kf('#s3b-p2', 'y', [[f(7.25), 0], [f(9.45), -84, 'glide']]);
+M.kf('#s3b-p2', 'x', [[f(9.45), 0], [f(9.81), 140, 'accelExit']]);
+// Smooth forward Z-push transition (no off-screen void!)
+M.kf('#cam3b', 'scale', [[f(8.28), 1.0], [f(8.42), 1.06, 'snapSettle'], [f(9.45), 1.09, 'glide'], [f(9.81), 1.38, 'accelExit']]);
+M.kf('#s3b-title', 'opacity', [[f(9.50), 1], [f(9.81), 0, 'accelExit']]);
+
+// =========================================================================
+// SHOT 4A: 3D ISOMETRIC FLY-OVER + 1440p — CONTINUES Z-PUSH AT 9.81s, COUNT 10.16s, FOCUS 10.87s
+// =========================================================================
+M.cut(f(9.81), { hide: ['#s3b'], show: ['#s4a'] });
+M.kf('#s4-ui', 'rotateX', [[f(9.81), 24], [f(11.45), 12, 'glide'], [f(11.96), 18, 'accelExit']]);
+M.kf('#s4-ui', 'rotateY', [[f(9.81), -20], [f(11.45), -6, 'glide'], [f(11.96), 12, 'accelExit']]);
+M.kf('#s4-ui', 'rotateZ', [[f(9.81), 4], [f(11.45), 1, 'glide']]);
+M.camera('#cam4a', [
+  [f(9.81),  { scale: 0.86, x: 90, y: 20 }],
+  [f(10.16), { scale: 1.04, x: 0, y: 5 }, 'softLand'],
+  [f(11.45), { scale: 1.22, x: -200, y: -35 }, 'glide'],
+  [f(11.96), { scale: 1.38, x: -250, y: -50 }, 'accelExit']
+], { origin: '50% 42%' });
+M.kf('#s4-focus', 'opacity', [[f(10.83), 0], [f(10.87), 1, 'snapSettle'], [f(11.96), 1]]);
+M.kf('#s4-focus', 'scale', [[f(10.83), 1.32], [f(11.07), 1.0, 'snapSettle']]);
+M.kf('#s4-glare', 'x', [[f(9.86), 0], [f(11.80), 2200, 'glide']]);
+
+M.enter('#s4-num', { at: f(10.16), frames: 18, ease: 'snapSettle', from: { scale: 1.4, y: 50 } });
+M.count('#s4-num', { at: f(10.16), from: 720, to: 1440, frames: 42, round: true, format: (v) => v + 'p', skip: 0.1, seed: 7 });
+M.words('#s4-cap', { at: f(10.87), mech: 'rise', dist: 44, gaps: [4, 6, 4, 6], frames: 18, ease: 'snapSettle' });
+
+// =========================================================================
+// SHOT 4B: 3D TRACKING 4 LIVE TOGGLES — CUT 11.96s, 4TH TOGGLE LANDS ON EXACT 13.39s "TING!" CHIME
+// =========================================================================
+M.cut(f(11.96), { hide: ['#s4a'], show: ['#s4b'] });
+M.words('#s4b-title', { at: f(11.96), mech: 'rise', dist: 58, gaps: [6, 6, 6], frames: 20, ease: 'snapSettle', smear: true, accent: { color: ACCENT, frames: 40, word: -1 } });
+M.enter('#s4b-grid', { at: f(11.96), frames: 22, ease: 'snapSettle', from: { y: 160, scale: 0.88 }, smear: { axis: 'y', px: 28, frames: 6 } });
+M.kf('#s4b-grid', 'rotateY', [[f(11.96), 20], [f(13.92), -10, 'glide'], [f(14.41), 0, 'accelExit']]);
+M.kf('#s4b-grid', 'rotateX', [[f(11.96), 14], [f(13.92), 4, 'glide'], [f(14.41), 16, 'accelExit']]);
+// Smooth macro-to-wide pull-back into full Control Center at 14.41s (no push-pull clash!)
+M.kf('#cam4b', 'scale', [[f(11.96), 0.98], [f(13.92), 1.08, 'glide'], [f(14.41), 0.84, 'accelExit']]);
+M.kf('#s4b-title', 'opacity', [[f(14.08), 1], [f(14.41), 0, 'accelExit']]);
+
+[
+  { card: '#lt-1', track: '#ltt-1', knob: '#ltk-1', at: f(12.22), col: '#6366F1', border: 'rgba(99,102,241,0.75)', pop: 1.05 },
+  { card: '#lt-2', track: '#ltt-2', knob: '#ltk-2', at: f(12.56), col: '#6366F1', border: 'rgba(99,102,241,0.75)', pop: 1.05 },
+  { card: '#lt-3', track: '#ltt-3', knob: '#ltk-3', at: f(12.90), col: '#6366F1', border: 'rgba(99,102,241,0.75)', pop: 1.05 },
+  // EXACT 13.39s (f60=804) "TING!" chime — final toggle locks bright emerald with bigger pop!
+  { card: '#lt-4', track: '#ltt-4', knob: '#ltk-4', at: f(13.39), col: '#10B981', border: 'rgba(16,185,129,0.95)', pop: 1.10 },
+].forEach((tg) => {
+  M.kf(tg.knob, 'x', [[tg.at, 0], [tg.at + 12, 34, 'snapSettle']]);
+  M.kf(tg.track, 'backgroundColor', [[tg.at, '#27272A'], [tg.at + 8, tg.col]]);
+  M.kf(tg.card, 'borderColor', [[tg.at, 'rgba(255,255,255,0.14)'], [tg.at + 8, tg.border]]);
+  M.kf(tg.card, 'scale', [[tg.at, 1], [tg.at + 8, tg.pop, 'snapSettle'], [tg.at + 22, 1, 'softLand']]);
+});
+
+// =========================================================================
+// SHOT 5: 3D CONTROL CENTER — CONTINUES PULL-BACK AT 14.41s, EXACT MOUSE CLICK AT 17.41s, Y-FLIP INTO 18.08s
+// =========================================================================
+M.cut(f(14.41), { hide: ['#s4b'], show: ['#s5'] });
+M.kf('#s5-ui', 'rotateY', [[f(14.41), -12], [f(15.42), 4, 'softLand'], [f(17.41), -3, 'glide'], [f(17.65), -3], [f(18.08), 90, 'accelExit']]);
+M.kf('#s5-ui', 'rotateX', [[f(14.41), 16], [f(15.42), 5, 'softLand'], [f(17.41), 2, 'glide'], [f(18.08), 0]]);
+M.kf('#s5-glare', 'x', [[f(14.48), 0], [f(17.40), 2200, 'glide']]);
+
+// One continuous camera arc: pull back to full UI (14.41->15.42), smoothly glide into Start Mirroring (15.42->17.33), hold for click (17.41), release for flip (17.65->18.08)
+M.camera('#cam5', [
+  [f(14.41), { scale: 1.32, x: -60, y: 40 }],
+  [f(15.42), { scale: 1.0,  x: 0,   y: 0 }, 'softLand'],
+  [f(17.33), { scale: 1.48, x: -460, y: 220 }, 'glide'],
+  [f(17.65), { scale: 1.50, x: -460, y: 220 }, 'cruise'],
+  [f(18.08), { scale: 1.04, x: 0,   y: 0 }, 'accelExit']
+], { origin: '540px 800px' });
+
+M.cursor('#cursor', {
+  keys: [
+    [f(15.42), 980, 1440, 2.8, -26],
+    [f(17.33), 865, 755, 1.0, 0],
+    [f(17.62), 865, 755, 1.0, 0]
+  ],
+  ease: 'glide'
+});
+// EXACT 17.41s (f60=1045) MOUSE CLICK SFX!
+M.press('#cursor', '#s5-ui', { at: f(17.41), cursorDepth: 0.75, targetDepth: 0.98, lag: 2, frames: 6, release: true });
+M.hide('#cursor', f(17.62));
+
+// =========================================================================
+// ACT 6: DEX-STYLE APP WINDOWS — FLIPS IN 18.08s, PHONE 18.99s, PUNCH 20.01s, MATCHED 3D Y-FLIP INTO 20.76s
+// =========================================================================
+M.cut(f(18.08), { hide: ['#s5', '#cursor'], show: ['#s6'] });
+M.words('#s6-title', { at: f(18.08), mech: 'rise', dist: 64, gaps: [6, 6, 8, 6, 8], frames: 20, ease: 'snapSettle', smear: true, accent: { color: ACCENT, frames: 40, word: -1 } });
+M.kf('#s6-ui', 'rotateY', [[f(18.08), -90], [f(18.58), 8, 'snapSettle'], [f(20.42), -8, 'glide'], [f(20.76), -90, 'accelExit']]);
+M.kf('#s6-ui', 'rotateX', [[f(18.08), 10], [f(18.58), 4, 'softLand'], [f(20.42), 2, 'cruise'], [f(20.76), 0]]);
+M.enter('#s6-phone', { at: f(18.99), frames: 24, ease: 'snapSettle', from: { y: 260, x: 160, rotation: 10, scale: 0.84 }, smear: { axis: 'y', px: 28, frames: 6 } });
+M.kf('#s6-phone', 'z', [[f(18.99), 180], [f(20.76), 180]]);
+M.kf('#s6-phone', 'rotateY', [[f(18.99), -26], [f(19.80), -10, 'softLand'], [f(20.42), 4, 'glide'], [f(20.76), -90, 'accelExit']]);
+M.kf('#cam6', 'scale', [[f(18.08), 1.0], [f(19.95), 1.04, 'glide'], [f(20.01), 1.09, 'snapSettle'], [f(20.76), 1.15, 'accelExit']]);
+M.kf('#s6-title', 'opacity', [[f(20.45), 1], [f(20.76), 0, 'accelExit']]);
+
+// =========================================================================
+// ACT 7: DROP FILES & APKS — COMPLETES Y-FLIP AT 20.76s, APK DROP 21.48s, EMERALD 22.01s -> SMOOTH Z-RECEDE INTO 24.85s CLIMAX
+// =========================================================================
+M.cut(f(20.76), { hide: ['#s6'], show: ['#s7a'] });
+M.words('#s7a-line', { at: f(20.76), mech: 'rise', dist: 64, gaps: [6, 8, 6], frames: 20, ease: 'snapSettle', smear: true, accent: { color: CYAN, frames: 40, word: -1 } });
+M.kf('#s7a-ui', 'rotateY', [[f(20.76), 90], [f(21.22), 0, 'snapSettle'], [f(24.48), -6, 'glide']]);
+M.kf('#s7a-ui', 'rotateX', [[f(20.76), 8], [f(21.22), 2, 'softLand'], [f(24.48), 4, 'glide'], [f(24.85), 22, 'accelExit']]);
+
+M.enter('#s7a-apk', { at: f(21.48), frames: 22, ease: 'snapSettle', from: { y: -280, scale: 1.35, rotation: -6 }, smear: { axis: 'y', px: 30, frames: 6 } });
+M.kf('#s7a-apk', 'z', [[f(21.48), 200], [f(24.85), 200]]);
+M.kf('#s7a-apk', 'borderColor', [[f(21.96), '#38BDF8'], [f(22.01), '#10B981']]);
+M.kf('#s7a-apk', 'scale', [[f(21.96), 1.0], [f(22.01), 1.08, 'snapSettle'], [f(22.28), 1.0, 'softLand']]);
+M.kf('#s7a-apk-sub', 'color', [[f(21.96), '#38BDF8'], [f(22.01), '#10B981']]);
+M.kf('#s7a-apk-badge', 'color', [[f(21.96), '#38BDF8'], [f(22.01), '#10B981']]);
+M.camera('#cam7a', [
+  [f(20.76), { scale: 1.0,  y: -90 }],
+  [f(23.14), { scale: 1.10, y: -150 }, 'glide'],
+  [f(24.48), { scale: 1.15, y: -180 }, 'glide'],
+  [f(24.85), { scale: 0.84, y: 120 }, 'accelExit']
+], { origin: '50% 58%' });
+M.kf('#s7a-line', 'opacity', [[f(24.52), 1], [f(24.85), 0, 'accelExit']]);
+
+M.cut(f(24.85), { hide: ['#s7a'], show: ['#s7b'] });
+M.words('#h7b', { at: f(24.85), mech: 'shrink', dist: 1.36, gaps: [6, 6, 6, 8, 6], frames: 22, ease: 'snapSettle', smear: true, accent: { color: CYAN, frames: 48, word: -1 } });
+M.kf('#h7b', 'scale', [[f(24.85), 1.0], [f(26.13), 1.05, 'snapSettle'], [f(27.45), 1.08, 'glide'], [f(27.86), 1.18, 'accelExit']]);
+
+// =========================================================================
+// ACT 8: CLEAN BRAND CLOSE — CRASHES IN OUT OF SILENCE AT 27.86s, SUB ON 29.64s, RESOLVED HOLD 31.67s->33.00s (1.33s)
+// =========================================================================
+M.cut(f(27.86), { hide: ['#s7b'], show: ['#s8'] });
+M.enter('#lockup', { at: f(27.86), frames: 36, ease: 'snapSettle', from: { scale: 2.35, blur: 12 } });
+M.words('#s8-sub', { at: f(29.64), mech: 'rise', dist: 52, gaps: [8, 8, 8, 8], frames: 24, ease: 'softLand', smear: true });
+M.drift('#lockup', { prop: 'scale', from: 1.0, to: 0.96, start: f(28.46), end: f(31.67) });
+
+window.__ready = Motion.loaded().then(() => {
+  if (/selftest/.test(location.search)) Motion.selfTest(M, { samples: 24 });
+});
+</script>
+</body>
+</html>

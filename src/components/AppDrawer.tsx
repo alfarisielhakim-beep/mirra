@@ -20,6 +20,7 @@ import { api } from "../lib/tauri";
 import type {
   AndroidAppInfo,
   DeviceInfo,
+  MirrorConfig,
   VirtualDisplayPreset,
 } from "../types/mirra";
 
@@ -29,8 +30,9 @@ interface AppDrawerProps {
   onChangeDisplayPreset: (preset: VirtualDisplayPreset) => void;
   pinnedApps: string[];
   onTogglePin: (packageName: string) => void;
-  audioEnabled: boolean;
-  alwaysOnTop: boolean;
+  mirrorConfig: MirrorConfig;
+  singleDexWindow: boolean;
+  onToggleSingleDexWindow: () => void;
   onError: (msg: string) => void;
 }
 
@@ -83,8 +85,9 @@ export function AppDrawer({
   onChangeDisplayPreset,
   pinnedApps,
   onTogglePin,
-  audioEnabled,
-  alwaysOnTop,
+  mirrorConfig,
+  singleDexWindow,
+  onToggleSingleDexWindow,
   onError,
 }: AppDrawerProps) {
   const [appsByDevice, setAppsByDevice] = useState<
@@ -198,8 +201,8 @@ export function AppDrawer({
         deviceName: device.model,
         appInfo,
         displayPreset,
-        audioEnabled,
-        alwaysOnTop,
+        mirrorConfig,
+        singleDexWindow,
         isMock: device.transport === "mock",
       });
     } catch (e) {
@@ -280,6 +283,21 @@ export function AppDrawer({
             </button>
           ))}
         </div>
+
+        <button
+          type="button"
+          onClick={onToggleSingleDexWindow}
+          aria-pressed={singleDexWindow}
+          title="Replace previous DeX app window instead of stacking multiple encoders"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-medium border transition-colors cursor-pointer ${
+            singleDexWindow
+              ? "bg-indigo-600/15 border-indigo-500/40 text-indigo-600 dark:text-indigo-300"
+              : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400"
+          }`}
+        >
+          <AppWindow className="w-3.5 h-3.5" aria-hidden="true" />
+          Single Window
+        </button>
 
         <div className="inline-flex items-center gap-1.5">
           <button

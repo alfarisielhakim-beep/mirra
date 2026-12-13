@@ -107,8 +107,8 @@ async fn start_app_window(
     device_name: String,
     app_info: AndroidAppInfo,
     display_preset: VirtualDisplayPreset,
-    audio_enabled: bool,
-    always_on_top: bool,
+    mirror_config: MirrorConfig,
+    single_dex_window: bool,
     is_mock: bool,
 ) -> Result<AppSession, String> {
     let custom_dir = state.settings.lock().unwrap().custom_scrcpy_dir.clone();
@@ -120,8 +120,8 @@ async fn start_app_window(
         &device_name,
         &app_info,
         &display_preset,
-        audio_enabled,
-        always_on_top,
+        &mirror_config,
+        single_dex_window,
         is_mock,
     )
 }

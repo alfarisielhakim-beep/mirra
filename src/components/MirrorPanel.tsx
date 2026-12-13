@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FileUp,
   FolderOpen,
+  Gamepad2,
   Layers,
   MonitorOff,
   Play,
@@ -328,10 +329,61 @@ export function MirrorPanel({
             </div>
           </div>
         )}
+        {/* Codec Selectors */}
+        <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              Video Codec
+            </span>
+            <div className="inline-flex rounded-lg p-0.5 bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
+              {(["h264", "h265"] as const).map((codec) => (
+                <button
+                  key={codec}
+                  type="button"
+                  onClick={() => onChangeConfig({ ...config, videoCodec: codec })}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium uppercase transition-colors cursor-pointer ${
+                    config.videoCodec === codec
+                      ? "bg-indigo-600 text-white"
+                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                  }`}
+                >
+                  {codec}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              Audio Codec
+            </span>
+            <div className="inline-flex rounded-lg p-0.5 bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
+              {(
+                [
+                  { id: "aac", label: "AAC" },
+                  { id: "opus", label: "Opus" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onChangeConfig({ ...config, audioCodec: item.id })}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                    config.audioCodec === item.id
+                      ? "bg-indigo-600 text-white"
+                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* QoL Toggles */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <ToggleCard
           icon={<AppWindow className="w-4 h-4" />}
           label="Borderless"
@@ -339,6 +391,15 @@ export function MirrorPanel({
           active={config.borderless}
           onClick={() =>
             onChangeConfig({ ...config, borderless: !config.borderless })
+          }
+        />
+        <ToggleCard
+          icon={<Gamepad2 className="w-4 h-4" />}
+          label="Gaming Input"
+          hint="UHID keyboard & pad"
+          active={config.gamingInput}
+          onClick={() =>
+            onChangeConfig({ ...config, gamingInput: !config.gamingInput })
           }
         />
         <ToggleCard

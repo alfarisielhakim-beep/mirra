@@ -1,0 +1,776 @@
+[
+ {
+  "t": 0,
+  "frame": 0,
+  "type": "show",
+  "label": "#s1a"
+ },
+ {
+  "t": 0.1333,
+  "frame": 8,
+  "type": "enter",
+  "label": "Your"
+ },
+ {
+  "t": 0.1333,
+  "frame": 8,
+  "type": "word",
+  "label": "Your"
+ },
+ {
+  "t": 0.2667,
+  "frame": 16,
+  "type": "enter",
+  "label": "Android,"
+ },
+ {
+  "t": 0.2667,
+  "frame": 16,
+  "type": "word",
+  "label": "Android,"
+ },
+ {
+  "t": 1.2,
+  "frame": 72,
+  "type": "cut",
+  "label": "hide #s1a show #s1b"
+ },
+ {
+  "t": 1.2,
+  "frame": 72,
+  "type": "enter",
+  "label": "inside"
+ },
+ {
+  "t": 1.2,
+  "frame": 72,
+  "type": "word",
+  "label": "inside"
+ },
+ {
+  "t": 1.3333,
+  "frame": 80,
+  "type": "enter",
+  "label": "Windows."
+ },
+ {
+  "t": 1.3333,
+  "frame": 80,
+  "type": "word",
+  "label": "Windows."
+ },
+ {
+  "t": 2.2167,
+  "frame": 133,
+  "type": "cut",
+  "label": "hide #s1b show #s1c"
+ },
+ {
+  "t": 2.2167,
+  "frame": 133,
+  "type": "enter",
+  "label": "No"
+ },
+ {
+  "t": 2.2167,
+  "frame": 133,
+  "type": "word",
+  "label": "No"
+ },
+ {
+  "t": 2.35,
+  "frame": 141,
+  "type": "enter",
+  "label": "terminal."
+ },
+ {
+  "t": 2.35,
+  "frame": 141,
+  "type": "word",
+  "label": "terminal."
+ },
+ {
+  "t": 2.7,
+  "frame": 162,
+  "type": "exit",
+  "label": "#h3"
+ },
+ {
+  "t": 3.2,
+  "frame": 192,
+  "type": "cut",
+  "label": "hide #s1c show #s2"
+ },
+ {
+  "t": 3.7,
+  "frame": 222,
+  "type": "enter",
+  "label": "Every"
+ },
+ {
+  "t": 3.7,
+  "frame": 222,
+  "type": "word",
+  "label": "Every"
+ },
+ {
+  "t": 3.8,
+  "frame": 228,
+  "type": "enter",
+  "label": "phone."
+ },
+ {
+  "t": 3.8,
+  "frame": 228,
+  "type": "word",
+  "label": "phone."
+ },
+ {
+  "t": 3.9,
+  "frame": 234,
+  "type": "enter",
+  "label": "One"
+ },
+ {
+  "t": 3.9,
+  "frame": 234,
+  "type": "word",
+  "label": "One"
+ },
+ {
+  "t": 4,
+  "frame": 240,
+  "type": "enter",
+  "label": "window."
+ },
+ {
+  "t": 4,
+  "frame": 240,
+  "type": "word",
+  "label": "window."
+ },
+ {
+  "t": 4.8,
+  "frame": 288,
+  "type": "cut",
+  "label": "hide #s2 show #s3a"
+ },
+ {
+  "t": 4.8,
+  "frame": 288,
+  "type": "enter",
+  "label": "Plug"
+ },
+ {
+  "t": 4.8,
+  "frame": 288,
+  "type": "word",
+  "label": "Plug"
+ },
+ {
+  "t": 4.8,
+  "frame": 288,
+  "type": "enter",
+  "label": "#s3-phone"
+ },
+ {
+  "t": 4.9,
+  "frame": 294,
+  "type": "enter",
+  "label": "in,"
+ },
+ {
+  "t": 4.9,
+  "frame": 294,
+  "type": "word",
+  "label": "in,"
+ },
+ {
+  "t": 5,
+  "frame": 300,
+  "type": "enter",
+  "label": "or"
+ },
+ {
+  "t": 5,
+  "frame": 300,
+  "type": "word",
+  "label": "or"
+ },
+ {
+  "t": 5.1333,
+  "frame": 308,
+  "type": "enter",
+  "label": "scan"
+ },
+ {
+  "t": 5.1333,
+  "frame": 308,
+  "type": "word",
+  "label": "scan"
+ },
+ {
+  "t": 5.2333,
+  "frame": 314,
+  "type": "enter",
+  "label": "once."
+ },
+ {
+  "t": 5.2333,
+  "frame": 314,
+  "type": "word",
+  "label": "once."
+ },
+ {
+  "t": 5.2833,
+  "frame": 317,
+  "type": "enter",
+  "label": "#s3-qr"
+ },
+ {
+  "t": 6.8333,
+  "frame": 410,
+  "type": "cut",
+  "label": "hide #s3a show #s3b"
+ },
+ {
+  "t": 6.8333,
+  "frame": 410,
+  "type": "enter",
+  "label": "USB"
+ },
+ {
+  "t": 6.8333,
+  "frame": 410,
+  "type": "word",
+  "label": "USB"
+ },
+ {
+  "t": 6.8333,
+  "frame": 410,
+  "type": "enter",
+  "label": "#s3b-p1"
+ },
+ {
+  "t": 6.9333,
+  "frame": 416,
+  "type": "enter",
+  "label": "or"
+ },
+ {
+  "t": 6.9333,
+  "frame": 416,
+  "type": "word",
+  "label": "or"
+ },
+ {
+  "t": 7.0333,
+  "frame": 422,
+  "type": "enter",
+  "label": "Wi-Fi."
+ },
+ {
+  "t": 7.0333,
+  "frame": 422,
+  "type": "word",
+  "label": "Wi-Fi."
+ },
+ {
+  "t": 7.1667,
+  "frame": 430,
+  "type": "enter",
+  "label": "One"
+ },
+ {
+  "t": 7.1667,
+  "frame": 430,
+  "type": "word",
+  "label": "One"
+ },
+ {
+  "t": 7.25,
+  "frame": 435,
+  "type": "enter",
+  "label": "#s3b-p2"
+ },
+ {
+  "t": 7.2667,
+  "frame": 436,
+  "type": "enter",
+  "label": "click."
+ },
+ {
+  "t": 7.2667,
+  "frame": 436,
+  "type": "word",
+  "label": "click."
+ },
+ {
+  "t": 9.8167,
+  "frame": 589,
+  "type": "cut",
+  "label": "hide #s3b show #s4a"
+ },
+ {
+  "t": 10.1667,
+  "frame": 610,
+  "type": "enter",
+  "label": "#s4-num"
+ },
+ {
+  "t": 10.1667,
+  "frame": 610,
+  "type": "count",
+  "label": "start 720"
+ },
+ {
+  "t": 10.8667,
+  "frame": 652,
+  "type": "count",
+  "label": "land 1440"
+ },
+ {
+  "t": 10.8667,
+  "frame": 652,
+  "type": "enter",
+  "label": "60"
+ },
+ {
+  "t": 10.8667,
+  "frame": 652,
+  "type": "word",
+  "label": "60"
+ },
+ {
+  "t": 10.9333,
+  "frame": 656,
+  "type": "enter",
+  "label": "fps"
+ },
+ {
+  "t": 10.9333,
+  "frame": 656,
+  "type": "word",
+  "label": "fps"
+ },
+ {
+  "t": 11.0333,
+  "frame": 662,
+  "type": "enter",
+  "label": "·"
+ },
+ {
+  "t": 11.0333,
+  "frame": 662,
+  "type": "word",
+  "label": "·"
+ },
+ {
+  "t": 11.1,
+  "frame": 666,
+  "type": "enter",
+  "label": "16"
+ },
+ {
+  "t": 11.1,
+  "frame": 666,
+  "type": "word",
+  "label": "16"
+ },
+ {
+  "t": 11.2,
+  "frame": 672,
+  "type": "enter",
+  "label": "Mbps"
+ },
+ {
+  "t": 11.2,
+  "frame": 672,
+  "type": "word",
+  "label": "Mbps"
+ },
+ {
+  "t": 11.3,
+  "frame": 678,
+  "type": "enter",
+  "label": "Ultra"
+ },
+ {
+  "t": 11.3,
+  "frame": 678,
+  "type": "word",
+  "label": "Ultra"
+ },
+ {
+  "t": 11.9667,
+  "frame": 718,
+  "type": "cut",
+  "label": "hide #s4a show #s4b"
+ },
+ {
+  "t": 11.9667,
+  "frame": 718,
+  "type": "enter",
+  "label": "Toggle"
+ },
+ {
+  "t": 11.9667,
+  "frame": 718,
+  "type": "word",
+  "label": "Toggle"
+ },
+ {
+  "t": 11.9667,
+  "frame": 718,
+  "type": "enter",
+  "label": "#s4b-grid"
+ },
+ {
+  "t": 12.0667,
+  "frame": 724,
+  "type": "enter",
+  "label": "every"
+ },
+ {
+  "t": 12.0667,
+  "frame": 724,
+  "type": "word",
+  "label": "every"
+ },
+ {
+  "t": 12.1667,
+  "frame": 730,
+  "type": "enter",
+  "label": "control"
+ },
+ {
+  "t": 12.1667,
+  "frame": 730,
+  "type": "word",
+  "label": "control"
+ },
+ {
+  "t": 12.2667,
+  "frame": 736,
+  "type": "enter",
+  "label": "live."
+ },
+ {
+  "t": 12.2667,
+  "frame": 736,
+  "type": "word",
+  "label": "live."
+ },
+ {
+  "t": 14.4167,
+  "frame": 865,
+  "type": "cut",
+  "label": "hide #s4b show #s5"
+ },
+ {
+  "t": 17.4167,
+  "frame": 1045,
+  "type": "press",
+  "label": "#s5-ui"
+ },
+ {
+  "t": 17.6167,
+  "frame": 1057,
+  "type": "hide",
+  "label": "#cursor"
+ },
+ {
+  "t": 18.0833,
+  "frame": 1085,
+  "type": "cut",
+  "label": "hide #s5,#cursor show #s6"
+ },
+ {
+  "t": 18.0833,
+  "frame": 1085,
+  "type": "enter",
+  "label": "Launch"
+ },
+ {
+  "t": 18.0833,
+  "frame": 1085,
+  "type": "word",
+  "label": "Launch"
+ },
+ {
+  "t": 18.1833,
+  "frame": 1091,
+  "type": "enter",
+  "label": "any"
+ },
+ {
+  "t": 18.1833,
+  "frame": 1091,
+  "type": "word",
+  "label": "any"
+ },
+ {
+  "t": 18.2833,
+  "frame": 1097,
+  "type": "enter",
+  "label": "app"
+ },
+ {
+  "t": 18.2833,
+  "frame": 1097,
+  "type": "word",
+  "label": "app"
+ },
+ {
+  "t": 18.4167,
+  "frame": 1105,
+  "type": "enter",
+  "label": "as"
+ },
+ {
+  "t": 18.4167,
+  "frame": 1105,
+  "type": "word",
+  "label": "as"
+ },
+ {
+  "t": 18.5167,
+  "frame": 1111,
+  "type": "enter",
+  "label": "a"
+ },
+ {
+  "t": 18.5167,
+  "frame": 1111,
+  "type": "word",
+  "label": "a"
+ },
+ {
+  "t": 18.65,
+  "frame": 1119,
+  "type": "enter",
+  "label": "window."
+ },
+ {
+  "t": 18.65,
+  "frame": 1119,
+  "type": "word",
+  "label": "window."
+ },
+ {
+  "t": 18.9833,
+  "frame": 1139,
+  "type": "enter",
+  "label": "#s6-phone"
+ },
+ {
+  "t": 20.7667,
+  "frame": 1246,
+  "type": "cut",
+  "label": "hide #s6 show #s7a"
+ },
+ {
+  "t": 20.7667,
+  "frame": 1246,
+  "type": "enter",
+  "label": "Drop"
+ },
+ {
+  "t": 20.7667,
+  "frame": 1246,
+  "type": "word",
+  "label": "Drop"
+ },
+ {
+  "t": 20.8667,
+  "frame": 1252,
+  "type": "enter",
+  "label": "files."
+ },
+ {
+  "t": 20.8667,
+  "frame": 1252,
+  "type": "word",
+  "label": "files."
+ },
+ {
+  "t": 21,
+  "frame": 1260,
+  "type": "enter",
+  "label": "Install"
+ },
+ {
+  "t": 21,
+  "frame": 1260,
+  "type": "word",
+  "label": "Install"
+ },
+ {
+  "t": 21.1,
+  "frame": 1266,
+  "type": "enter",
+  "label": "APKs."
+ },
+ {
+  "t": 21.1,
+  "frame": 1266,
+  "type": "word",
+  "label": "APKs."
+ },
+ {
+  "t": 21.4833,
+  "frame": 1289,
+  "type": "enter",
+  "label": "#s7a-apk"
+ },
+ {
+  "t": 24.85,
+  "frame": 1491,
+  "type": "cut",
+  "label": "hide #s7a show #s7b"
+ },
+ {
+  "t": 24.85,
+  "frame": 1491,
+  "type": "enter",
+  "label": "Built"
+ },
+ {
+  "t": 24.85,
+  "frame": 1491,
+  "type": "word",
+  "label": "Built"
+ },
+ {
+  "t": 24.95,
+  "frame": 1497,
+  "type": "enter",
+  "label": "on"
+ },
+ {
+  "t": 24.95,
+  "frame": 1497,
+  "type": "word",
+  "label": "on"
+ },
+ {
+  "t": 25.05,
+  "frame": 1503,
+  "type": "enter",
+  "label": "Tauri,"
+ },
+ {
+  "t": 25.05,
+  "frame": 1503,
+  "type": "word",
+  "label": "Tauri,"
+ },
+ {
+  "t": 25.15,
+  "frame": 1509,
+  "type": "enter",
+  "label": "Rust,"
+ },
+ {
+  "t": 25.15,
+  "frame": 1509,
+  "type": "word",
+  "label": "Rust,"
+ },
+ {
+  "t": 25.2833,
+  "frame": 1517,
+  "type": "enter",
+  "label": "and"
+ },
+ {
+  "t": 25.2833,
+  "frame": 1517,
+  "type": "word",
+  "label": "and"
+ },
+ {
+  "t": 25.3833,
+  "frame": 1523,
+  "type": "enter",
+  "label": "scrcpy."
+ },
+ {
+  "t": 25.3833,
+  "frame": 1523,
+  "type": "word",
+  "label": "scrcpy."
+ },
+ {
+  "t": 27.8667,
+  "frame": 1672,
+  "type": "cut",
+  "label": "hide #s7b show #s8"
+ },
+ {
+  "t": 27.8667,
+  "frame": 1672,
+  "type": "enter",
+  "label": "#lockup"
+ },
+ {
+  "t": 29.6333,
+  "frame": 1778,
+  "type": "enter",
+  "label": "Android"
+ },
+ {
+  "t": 29.6333,
+  "frame": 1778,
+  "type": "word",
+  "label": "Android"
+ },
+ {
+  "t": 29.7667,
+  "frame": 1786,
+  "type": "enter",
+  "label": "Control"
+ },
+ {
+  "t": 29.7667,
+  "frame": 1786,
+  "type": "word",
+  "label": "Control"
+ },
+ {
+  "t": 29.9,
+  "frame": 1794,
+  "type": "enter",
+  "label": "Center"
+ },
+ {
+  "t": 29.9,
+  "frame": 1794,
+  "type": "word",
+  "label": "Center"
+ },
+ {
+  "t": 30.0333,
+  "frame": 1802,
+  "type": "enter",
+  "label": "for"
+ },
+ {
+  "t": 30.0333,
+  "frame": 1802,
+  "type": "word",
+  "label": "for"
+ },
+ {
+  "t": 30.1667,
+  "frame": 1810,
+  "type": "enter",
+  "label": "Windows."
+ },
+ {
+  "t": 30.1667,
+  "frame": 1810,
+  "type": "word",
+  "label": "Windows."
+ }
+]

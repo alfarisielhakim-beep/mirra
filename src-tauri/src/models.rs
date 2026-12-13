@@ -35,6 +35,14 @@ fn default_true() -> bool {
     true
 }
 
+fn default_video_codec() -> String {
+    "h264".to_string()
+}
+
+fn default_audio_codec() -> String {
+    "aac".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MirrorConfig {
@@ -48,6 +56,12 @@ pub struct MirrorConfig {
     pub always_on_top: bool,
     #[serde(default = "default_true")]
     pub borderless: bool,
+    #[serde(default)]
+    pub gaming_input: bool,
+    #[serde(default = "default_video_codec")]
+    pub video_codec: String,
+    #[serde(default = "default_audio_codec")]
+    pub audio_codec: String,
 }
 
 impl Default for MirrorConfig {
@@ -62,6 +76,9 @@ impl Default for MirrorConfig {
             stay_awake: true,
             always_on_top: false,
             borderless: true,
+            gaming_input: false,
+            video_codec: default_video_codec(),
+            audio_codec: default_audio_codec(),
         }
     }
 }
@@ -104,6 +121,8 @@ pub struct AppSettings {
     pub virtual_display_preset: VirtualDisplayPreset,
     pub pinned_apps: Vec<String>,
     pub minimize_to_tray: bool,
+    #[serde(default = "default_true")]
+    pub single_dex_window: bool,
 }
 
 impl Default for AppSettings {
@@ -117,6 +136,7 @@ impl Default for AppSettings {
             virtual_display_preset: VirtualDisplayPreset::Desktop,
             pinned_apps: Vec::new(),
             minimize_to_tray: true,
+            single_dex_window: true,
         }
     }
 }

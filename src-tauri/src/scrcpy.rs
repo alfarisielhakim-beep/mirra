@@ -114,6 +114,8 @@ impl ScrcpySessionManager {
             return Ok(info);
         }
 
+        let allow_audio = config.audio_enabled && !self.has_active_session_for_device(device_serial);
+
         let mut args: Vec<String> = vec![
             "-s".to_string(),
             device_serial.to_string(),
@@ -125,19 +127,10 @@ impl ScrcpySessionManager {
             args.push("--max-size".to_string());
             args.push(config.max_size.to_string());
         }
-        if config.max_fps > 0 {
-            args.push("--max-fps".to_string());
-            args.push(config.max_fps.to_string());
-        }
-        if config.bitrate_mbps > 0 {
-            args.push("--video-bit-rate".to_string());
-            args.push(format!("{}M", config.bitrate_mbps));
-        }
+        push_stream_quality_and_input_args(&mut args, config, allow_audio);
+
         if config.turn_screen_off {
             args.push("--turn-screen-off".to_string());
-        }
-        if !config.audio_enabled {
-            args.push("--no-audio".to_string());
         }
         if config.stay_awake {
             args.push("--stay-awake".to_string());
@@ -167,10 +160,14 @@ impl ScrcpySessionManager {
         device_name: &str,
         app_info: &AndroidAppInfo,
         display_preset: &VirtualDisplayPreset,
-        audio_enabled: bool,
-        always_on_top: bool,
+        config: &MirrorConfig,
+        single_dex_window: bool,
         is_mock: bool,
     ) -> Result<AppSession, String> {
+        if single_dex_window {
+            self.stop_dex_sessions_for_device(app, device_serial);
+        }
+
         let id = Uuid::new_v4().to_string();
         let started_at = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -205,7 +202,7 @@ impl ScrcpySessionManager {
                 .title(format!("{} - {device_name}", app_info.name))
                 .inner_size(w, h)
                 .resizable(true)
-                .always_on_top(always_on_top)
+                .always_on_top(config.always_on_top)
                 .build()
             {
                 let manager = self.clone();
@@ -243,10 +240,12 @@ impl ScrcpySessionManager {
             return Ok(info);
         }
 
+        let allow_audio = config.audio_enabled && !self.has_active_session_for_device(device_serial);
+
         let display_spec = match display_preset {
-            VirtualDisplayPreset::Phone => "1080x2400/420",
-            VirtualDisplayPreset::Tablet => "1600x1000/240",
-            VirtualDisplayPreset::Desktop => "1920x1080/220",
+            VirtualDisplayPreset::Phone => "900x2000/360",
+            VirtualDisplayPreset::Tablet => "1280x800/200",
+            VirtualDisplayPreset::Desktop => "1600x900/200",
         };
 
         let mut args = vec![
@@ -259,14 +258,34 @@ impl ScrcpySessionManager {
             format!("{} - {device_name}", app_info.name),
         ];
 
-        if !audio_enabled {
-            args.push("--no-audio".to_string());
-        }
-        if always_on_top {
+        push_stream_quality_and_input_args(&mut args, config, allow_audio);
+
+        if config.always_on_top {
             args.push("--always-on-top".to_string());
         }
 
-        self.spawn_and_track(app, scrcpy_path, &args, info, false, always_on_top)
+        self.spawn_and_track(app, scrcpy_path, &args, info, false, config.always_on_top)
+    }
+
+    fn has_active_session_for_device(&self, device_serial: &str) -> bool {
+        let guard = self.inner.lock().unwrap();
+        guard
+            .values()
+            .any(|p| !p.info.is_mock && p.info.device_serial == device_serial)
+    }
+
+    fn stop_dex_sessions_for_device(&self, app: &AppHandle, device_serial: &str) {
+        let ids: Vec<String> = {
+            let guard = self.inner.lock().unwrap();
+            guard
+                .iter()
+                .filter(|(_, p)| p.info.session_type == "app" && p.info.device_serial == device_serial)
+                .map(|(id, _)| id.clone())
+                .collect()
+        };
+        for id in ids {
+            let _ = self.stop_session(app, &id);
+        }
     }
 
     fn spawn_and_track(
@@ -1112,4 +1131,41 @@ fn setup_borderless_window_and_pill(
             }
         }
     });
+}
+
+fn push_stream_quality_and_input_args(
+    args: &mut Vec<String>,
+    config: &MirrorConfig,
+    allow_audio: bool,
+) {
+    if config.max_fps > 0 {
+        args.push("--max-fps".to_string());
+        args.push(config.max_fps.to_string());
+    }
+    if config.bitrate_mbps > 0 {
+        args.push("--video-bit-rate".to_string());
+        args.push(format!("{}M", config.bitrate_mbps));
+    }
+
+    let vcodec = match config.video_codec.as_str() {
+        "h265" => "h265",
+        _ => "h264",
+    };
+    args.push(format!("--video-codec={vcodec}"));
+
+    if !allow_audio {
+        args.push("--no-audio".to_string());
+    } else {
+        let acodec = match config.audio_codec.as_str() {
+            "opus" => "opus",
+            _ => "aac",
+        };
+        args.push(format!("--audio-codec={acodec}"));
+        args.push("--audio-buffer=80".to_string());
+    }
+
+    if config.gaming_input {
+        args.push("--keyboard=uhid".to_string());
+        args.push("--gamepad=uhid".to_string());
+    }
 }

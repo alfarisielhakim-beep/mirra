@@ -24,6 +24,9 @@ export interface MirrorConfig {
   stayAwake: boolean;
   alwaysOnTop: boolean;
   borderless: boolean;
+  gamingInput: boolean;
+  videoCodec: "h264" | "h265";
+  audioCodec: "aac" | "opus";
 }
 
 export type VirtualDisplayPreset = "phone" | "tablet" | "desktop";
@@ -48,6 +51,7 @@ export interface AppSettings {
   virtualDisplayPreset: VirtualDisplayPreset;
   pinnedApps: string[];
   minimizeToTray: boolean;
+  singleDexWindow: boolean;
 }
 
 export interface TransferResult {
