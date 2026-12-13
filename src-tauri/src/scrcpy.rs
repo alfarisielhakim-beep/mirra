@@ -16,6 +16,7 @@ pub struct ManagedProcess {
     pub child: Option<Child>,
     pub demo_window_label: Option<String>,
     pub pill_window_label: Option<String>,
+    pub grip_window_label: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -96,6 +97,7 @@ impl ScrcpySessionManager {
                     child: None,
                     demo_window_label: Some(win_label),
                     pill_window_label: None,
+                    grip_window_label: None,
                 },
             );
             let _ = app.emit("sessions-updated", self.list_sessions());
@@ -219,6 +221,7 @@ impl ScrcpySessionManager {
                     child: None,
                     demo_window_label: Some(win_label),
                     pill_window_label: None,
+                    grip_window_label: None,
                 },
             );
             let _ = app.emit("sessions-updated", self.list_sessions());
@@ -298,6 +301,7 @@ impl ScrcpySessionManager {
                 child: Some(child),
                 demo_window_label: None,
                 pill_window_label: None,
+                grip_window_label: None,
             },
         );
         let _ = app.emit("sessions-updated", self.list_sessions());
@@ -329,6 +333,11 @@ impl ScrcpySessionManager {
 
                     if let Some(ref pill_label) = removed.pill_window_label {
                         if let Some(win) = app_handle.get_webview_window(pill_label) {
+                            let _ = win.close();
+                        }
+                    }
+                    if let Some(ref grip_label) = removed.grip_window_label {
+                        if let Some(win) = app_handle.get_webview_window(grip_label) {
                             let _ = win.close();
                         }
                     }
@@ -378,6 +387,11 @@ impl ScrcpySessionManager {
                     let _ = win.close();
                 }
             }
+            if let Some(ref label) = proc.grip_window_label {
+                if let Some(win) = app.get_webview_window(label) {
+                    let _ = win.close();
+                }
+            }
         }
         let list: Vec<AppSession> = guard.values().map(|p| p.info.clone()).collect();
         drop(guard);
@@ -398,6 +412,11 @@ impl ScrcpySessionManager {
                 }
             }
             if let (Some(app_handle), Some(ref label)) = (app, &proc.pill_window_label) {
+                if let Some(win) = app_handle.get_webview_window(label) {
+                    let _ = win.close();
+                }
+            }
+            if let (Some(app_handle), Some(ref label)) = (app, &proc.grip_window_label) {
                 if let Some(win) = app_handle.get_webview_window(label) {
                     let _ = win.close();
                 }
@@ -678,19 +697,13 @@ fn get_hwnd_rect(hwnd: isize) -> Option<WinRect> {
 }
 
 #[cfg(target_os = "windows")]
-fn enable_borderless_resize(hwnd: isize) {
-    const GWL_STYLE: i32 = -16;
-    const WS_THICKFRAME: isize = 0x0004_0000;
-    const SWP_NOSIZE: u32 = 0x0001;
+fn resize_hwnd(hwnd: isize, w: i32, h: i32) {
     const SWP_NOMOVE: u32 = 0x0002;
     const SWP_NOZORDER: u32 = 0x0004;
     const SWP_NOACTIVATE: u32 = 0x0010;
-    const SWP_FRAMECHANGED: u32 = 0x0020;
 
     #[link(name = "user32")]
     extern "system" {
-        fn GetWindowLongPtrW(h_wnd: isize, n_index: i32) -> isize;
-        fn SetWindowLongPtrW(h_wnd: isize, n_index: i32, dw_new_long: isize) -> isize;
         fn SetWindowPos(
             h_wnd: isize,
             h_wnd_insert_after: isize,
@@ -703,19 +716,7 @@ fn enable_borderless_resize(hwnd: isize) {
     }
 
     unsafe {
-        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
-        if style != 0 && (style & WS_THICKFRAME) == 0 {
-            SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_THICKFRAME);
-            SetWindowPos(
-                hwnd,
-                0,
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
-            );
-        }
+        let _ = SetWindowPos(hwnd, 0, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 }
 
@@ -820,8 +821,6 @@ fn setup_borderless_window_and_pill(
         return;
     }
 
-    enable_borderless_resize(scrcpy_hwnd);
-
     let Some(rect) = get_hwnd_rect(scrcpy_hwnd) else {
         return;
     };
@@ -860,6 +859,8 @@ fn setup_borderless_window_and_pill(
             .outer_size()
             .unwrap_or(tauri::PhysicalSize::new(180, 28));
         let scrcpy_w = (rect.right - rect.left).max(180);
+        let scrcpy_h = (rect.bottom - rect.top).max(240);
+        let aspect = scrcpy_w as f64 / scrcpy_h as f64;
         let pill_w = pill_size.width as i32;
         let pill_h = pill_size.height as i32;
         let pill_x = rect.left + (scrcpy_w - pill_w) / 2;
@@ -867,26 +868,109 @@ fn setup_borderless_window_and_pill(
         let _ = win.set_position(tauri::PhysicalPosition::new(pill_x, pill_y));
 
         // If the pill was clamped to the top of the screen, align scrcpy right below it.
-        if rect.top < pill_h + 8 {
-            move_hwnd(scrcpy_hwnd, rect.left, pill_y + pill_h + 4);
+        let initial_top = if rect.top < pill_h + 8 {
+            let aligned_y = pill_y + pill_h + 4;
+            move_hwnd(scrcpy_hwnd, rect.left, aligned_y);
+            aligned_y
+        } else {
+            rect.top
+        };
+
+        let grip_label = format!("mirror-resize-{}", &session_id[..8]);
+        let grip_win = WebviewWindowBuilder::new(
+            &app_h,
+            &grip_label,
+            WebviewUrl::App("index.html?mirrorResize=1".into()),
+        )
+        .title(format!("Mirra Resize - {device_name}"))
+        .inner_size(22.0, 22.0)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .skip_taskbar(true)
+        .resizable(false)
+        .always_on_top(true)
+        .build()
+        .ok();
+
+        let grip_size = grip_win
+            .as_ref()
+            .and_then(|g| g.outer_size().ok())
+            .unwrap_or(tauri::PhysicalSize::new(22, 22));
+        let grip_w = grip_size.width as i32;
+        let grip_h = grip_size.height as i32;
+        if let Some(ref g) = grip_win {
+            let _ = g.set_position(tauri::PhysicalPosition::new(
+                rect.left + scrcpy_w - grip_w + 4,
+                initial_top + scrcpy_h - grip_h + 4,
+            ));
         }
 
+        let syncing = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+
+        let grip_for_pill = grip_win.clone();
+        let syncing_pill = syncing.clone();
         win.on_window_event(move |ev| {
             if let WindowEvent::Moved(pos) = ev {
-                let live_w = get_hwnd_rect(scrcpy_hwnd)
+                if syncing_pill.load(std::sync::atomic::Ordering::Relaxed) {
+                    return;
+                }
+                let live_rect = get_hwnd_rect(scrcpy_hwnd);
+                let live_w = live_rect
                     .map(|r| (r.right - r.left).max(180))
                     .unwrap_or(scrcpy_w);
+                let live_h = live_rect
+                    .map(|r| (r.bottom - r.top).max(240))
+                    .unwrap_or(scrcpy_h);
                 let target_x = pos.x - (live_w - pill_w) / 2;
                 let target_y = pos.y + pill_h + 4;
                 move_hwnd(scrcpy_hwnd, target_x, target_y);
+                if let Some(ref g) = grip_for_pill {
+                    syncing_pill.store(true, std::sync::atomic::Ordering::Relaxed);
+                    let _ = g.set_position(tauri::PhysicalPosition::new(
+                        target_x + live_w - grip_w + 4,
+                        target_y + live_h - grip_h + 4,
+                    ));
+                    syncing_pill.store(false, std::sync::atomic::Ordering::Relaxed);
+                }
             }
         });
+
+        if let Some(ref g) = grip_win {
+            let pill_for_grip = win.clone();
+            let syncing_grip = syncing.clone();
+            g.on_window_event(move |ev| {
+                if let WindowEvent::Moved(pos) = ev {
+                    if syncing_grip.load(std::sync::atomic::Ordering::Relaxed) {
+                        return;
+                    }
+                    let Some(cur) = get_hwnd_rect(scrcpy_hwnd) else {
+                        return;
+                    };
+                    let new_w = ((pos.x + grip_w - 4) - cur.left).max(220);
+                    let new_h = ((new_w as f64 / aspect).round() as i32).max(320);
+                    resize_hwnd(scrcpy_hwnd, new_w, new_h);
+                    syncing_grip.store(true, std::sync::atomic::Ordering::Relaxed);
+                    let _ = pill_for_grip.set_position(tauri::PhysicalPosition::new(
+                        cur.left + (new_w - pill_w) / 2,
+                        (cur.top - pill_h - 4).max(4),
+                    ));
+                    syncing_grip.store(false, std::sync::atomic::Ordering::Relaxed);
+                }
+            });
+        }
 
         let mut guard = manager.inner.lock().unwrap();
         if let Some(proc) = guard.get_mut(&session_id) {
             proc.pill_window_label = Some(pill_label);
+            if grip_win.is_some() {
+                proc.grip_window_label = Some(grip_label);
+            }
         } else {
             let _ = win.close();
+            if let Some(g) = grip_win {
+                let _ = g.close();
+            }
         }
     });
 }

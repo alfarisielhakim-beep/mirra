@@ -3,15 +3,19 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { DemoWindow } from "./components/DemoWindow";
 import { MirrorPill } from "./components/MirrorPill";
+import { MirrorResizeGrip } from "./components/MirrorResizeGrip";
 import "./index.css";
 
 const params = new URLSearchParams(window.location.search);
 const demoMode = params.get("demoWindow");
 const isMirrorPill = params.get("mirrorPill") === "1";
+const isMirrorResize = params.get("mirrorResize") === "1";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    {isMirrorPill ? (
+    {isMirrorResize ? (
+      <MirrorResizeGrip />
+    ) : isMirrorPill ? (
       <MirrorPill
         sessionId={params.get("sessionId") ?? ""}
         deviceName={params.get("device") ?? "Mirra"}
