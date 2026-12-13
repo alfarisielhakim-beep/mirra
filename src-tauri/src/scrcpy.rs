@@ -15,6 +15,7 @@ pub struct ManagedProcess {
     pub info: AppSession,
     pub child: Option<Child>,
     pub demo_window_label: Option<String>,
+    pub pill_window_label: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -94,6 +95,7 @@ impl ScrcpySessionManager {
                     info: info.clone(),
                     child: None,
                     demo_window_label: Some(win_label),
+                    pill_window_label: None,
                 },
             );
             let _ = app.emit("sessions-updated", self.list_sessions());
@@ -135,7 +137,14 @@ impl ScrcpySessionManager {
             args.push("--window-borderless".to_string());
         }
 
-        self.spawn_and_track(app, scrcpy_path, &args, info, config.borderless)
+        self.spawn_and_track(
+            app,
+            scrcpy_path,
+            &args,
+            info,
+            config.borderless,
+            config.always_on_top,
+        )
     }
 
     pub fn start_app_window(
@@ -209,6 +218,7 @@ impl ScrcpySessionManager {
                     info: info.clone(),
                     child: None,
                     demo_window_label: Some(win_label),
+                    pill_window_label: None,
                 },
             );
             let _ = app.emit("sessions-updated", self.list_sessions());
@@ -238,7 +248,7 @@ impl ScrcpySessionManager {
             args.push("--always-on-top".to_string());
         }
 
-        self.spawn_and_track(app, scrcpy_path, &args, info, false)
+        self.spawn_and_track(app, scrcpy_path, &args, info, false, always_on_top)
     }
 
     fn spawn_and_track(
@@ -247,7 +257,8 @@ impl ScrcpySessionManager {
         scrcpy_path: &str,
         args: &[String],
         info: AppSession,
-        rounded_corners: bool,
+        borderless: bool,
+        always_on_top: bool,
     ) -> Result<AppSession, String> {
         let child = hidden_command(scrcpy_path)
             .args(args)
@@ -256,24 +267,37 @@ impl ScrcpySessionManager {
             .spawn()
             .map_err(|e| format!("Failed to start scrcpy ({scrcpy_path}): {e}"))?;
 
+        let session_id = info.id.clone();
+        let label = info.label.clone();
+        let device_name = info.device_name.clone();
+
         #[cfg(target_os = "windows")]
-        if rounded_corners {
+        if borderless {
             let pid = child.id();
+            let manager_c = self.clone();
+            let app_c = app.clone();
+            let sid_c = session_id.clone();
             std::thread::spawn(move || {
-                apply_rounded_corners_for_pid(pid);
+                setup_borderless_window_and_pill(
+                    pid,
+                    manager_c,
+                    app_c,
+                    sid_c,
+                    device_name,
+                    always_on_top,
+                );
             });
         }
         #[cfg(not(target_os = "windows"))]
-        let _ = rounded_corners;
+        let _ = (borderless, always_on_top, device_name);
 
-        let session_id = info.id.clone();
-        let label = info.label.clone();
         self.inner.lock().unwrap().insert(
             session_id.clone(),
             ManagedProcess {
                 info: info.clone(),
                 child: Some(child),
                 demo_window_label: None,
+                pill_window_label: None,
             },
         );
         let _ = app.emit("sessions-updated", self.list_sessions());
@@ -302,6 +326,12 @@ impl ScrcpySessionManager {
                 if let Some(mut removed) = guard.remove(&session_id) {
                     let list: Vec<AppSession> = guard.values().map(|p| p.info.clone()).collect();
                     drop(guard);
+
+                    if let Some(ref pill_label) = removed.pill_window_label {
+                        if let Some(win) = app_handle.get_webview_window(pill_label) {
+                            let _ = win.close();
+                        }
+                    }
 
                     if let Ok(status) = status_res {
                         if !status.success() {
@@ -343,6 +373,11 @@ impl ScrcpySessionManager {
                     let _ = win.close();
                 }
             }
+            if let Some(ref label) = proc.pill_window_label {
+                if let Some(win) = app.get_webview_window(label) {
+                    let _ = win.close();
+                }
+            }
         }
         let list: Vec<AppSession> = guard.values().map(|p| p.info.clone()).collect();
         drop(guard);
@@ -358,6 +393,11 @@ impl ScrcpySessionManager {
                 let _ = child.wait();
             }
             if let (Some(app_handle), Some(ref label)) = (app, &proc.demo_window_label) {
+                if let Some(win) = app_handle.get_webview_window(label) {
+                    let _ = win.close();
+                }
+            }
+            if let (Some(app_handle), Some(ref label)) = (app, &proc.pill_window_label) {
                 if let Some(win) = app_handle.get_webview_window(label) {
                     let _ = win.close();
                 }
@@ -606,7 +646,48 @@ fn read_launcher_png_from_apk(apk_path: &std::path::Path) -> Option<Vec<u8>> {
 }
 
 #[cfg(target_os = "windows")]
-fn apply_rounded_corners_for_pid(target_pid: u32) {
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct WinRect {
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+}
+
+#[cfg(target_os = "windows")]
+fn move_hwnd(hwnd: isize, x: i32, y: i32) {
+    const SWP_NOSIZE: u32 = 0x0001;
+    const SWP_NOZORDER: u32 = 0x0004;
+    const SWP_NOACTIVATE: u32 = 0x0010;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn SetWindowPos(
+            h_wnd: isize,
+            h_wnd_insert_after: isize,
+            x: i32,
+            y: i32,
+            cx: i32,
+            cy: i32,
+            u_flags: u32,
+        ) -> i32;
+    }
+
+    unsafe {
+        let _ = SetWindowPos(hwnd, 0, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn setup_borderless_window_and_pill(
+    target_pid: u32,
+    manager: ScrcpySessionManager,
+    app: AppHandle,
+    session_id: String,
+    device_name: String,
+    always_on_top: bool,
+) {
     const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
     const DWMWCP_ROUND: u32 = 2;
 
@@ -615,6 +696,7 @@ fn apply_rounded_corners_for_pid(target_pid: u32) {
         fn EnumWindows(lp_enum_func: extern "system" fn(isize, isize) -> i32, l_param: isize) -> i32;
         fn GetWindowThreadProcessId(h_wnd: isize, lpdw_process_id: *mut u32) -> u32;
         fn IsWindowVisible(h_wnd: isize) -> i32;
+        fn GetWindowRect(h_wnd: isize, lp_rect: *mut WinRect) -> i32;
     }
 
     #[link(name = "dwmapi")]
@@ -629,7 +711,7 @@ fn apply_rounded_corners_for_pid(target_pid: u32) {
 
     struct SearchState {
         target_pid: u32,
-        applied: bool,
+        found_hwnd: isize,
     }
 
     extern "system" fn enum_cb(hwnd: isize, l_param: isize) -> i32 {
@@ -648,24 +730,103 @@ fn apply_rounded_corners_for_pid(target_pid: u32) {
                     &pref,
                     std::mem::size_of::<u32>() as u32,
                 );
-                state.applied = true;
+                state.found_hwnd = hwnd;
+                return 0;
             }
             1
         }
     }
 
-    // Poll briefly until scrcpy creates its visible SDL window.
-    for _ in 0..20 {
+    let mut scrcpy_hwnd: isize = 0;
+    for _ in 0..25 {
         std::thread::sleep(std::time::Duration::from_millis(150));
         let mut state = SearchState {
             target_pid,
-            applied: false,
+            found_hwnd: 0,
         };
         unsafe {
             EnumWindows(enum_cb, &mut state as *mut SearchState as isize);
         }
-        if state.applied {
+        if state.found_hwnd != 0 {
+            scrcpy_hwnd = state.found_hwnd;
             break;
         }
     }
+
+    if scrcpy_hwnd == 0 {
+        return;
+    }
+
+    let mut rect = WinRect {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    unsafe {
+        if GetWindowRect(scrcpy_hwnd, &mut rect) == 0 {
+            return;
+        }
+    }
+
+    let app_h = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        {
+            let guard = manager.inner.lock().unwrap();
+            if !guard.contains_key(&session_id) {
+                return;
+            }
+        }
+
+        let pill_label = format!("mirror-pill-{}", &session_id[..8]);
+        let url = format!(
+            "index.html?mirrorPill=1&sessionId={}&device={}",
+            url_encode(&session_id),
+            url_encode(&device_name)
+        );
+
+        let Ok(win) = WebviewWindowBuilder::new(&app_h, &pill_label, WebviewUrl::App(url.into()))
+            .title(format!("Mirra Pill - {device_name}"))
+            .inner_size(180.0, 28.0)
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .skip_taskbar(true)
+            .resizable(false)
+            .always_on_top(always_on_top)
+            .build()
+        else {
+            return;
+        };
+
+        let pill_size = win
+            .outer_size()
+            .unwrap_or(tauri::PhysicalSize::new(180, 28));
+        let scrcpy_w = (rect.right - rect.left).max(180);
+        let pill_w = pill_size.width as i32;
+        let pill_h = pill_size.height as i32;
+        let pill_x = rect.left + (scrcpy_w - pill_w) / 2;
+        let pill_y = (rect.top - pill_h - 4).max(4);
+        let _ = win.set_position(tauri::PhysicalPosition::new(pill_x, pill_y));
+
+        // If the pill was clamped to the top of the screen, align scrcpy right below it.
+        if rect.top < pill_h + 8 {
+            move_hwnd(scrcpy_hwnd, rect.left, pill_y + pill_h + 4);
+        }
+
+        win.on_window_event(move |ev| {
+            if let WindowEvent::Moved(pos) = ev {
+                let target_x = pos.x - (scrcpy_w - pill_w) / 2;
+                let target_y = pos.y + pill_h + 4;
+                move_hwnd(scrcpy_hwnd, target_x, target_y);
+            }
+        });
+
+        let mut guard = manager.inner.lock().unwrap();
+        if let Some(proc) = guard.get_mut(&session_id) {
+            proc.pill_window_label = Some(pill_label);
+        } else {
+            let _ = win.close();
+        }
+    });
 }

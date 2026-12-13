@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import {
   ArrowLeft,
   BatteryCharging,
@@ -12,6 +13,7 @@ import {
   Send,
   Square,
   Wifi,
+  X,
 } from "lucide-react";
 
 interface DemoWindowProps {
@@ -59,6 +61,14 @@ export function DemoWindow({
             <BatteryCharging className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             86%
           </span>
+          <button
+            type="button"
+            onClick={() => void getCurrentWebviewWindow().close()}
+            aria-label="Close window"
+            className="w-4 h-4 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+          >
+            <X className="w-3 h-3" aria-hidden="true" />
+          </button>
         </div>
       </div>
 

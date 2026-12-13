@@ -2,14 +2,21 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { DemoWindow } from "./components/DemoWindow";
+import { MirrorPill } from "./components/MirrorPill";
 import "./index.css";
 
 const params = new URLSearchParams(window.location.search);
 const demoMode = params.get("demoWindow");
+const isMirrorPill = params.get("mirrorPill") === "1";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    {demoMode === "mirror" || demoMode === "app" ? (
+    {isMirrorPill ? (
+      <MirrorPill
+        sessionId={params.get("sessionId") ?? ""}
+        deviceName={params.get("device") ?? "Mirra"}
+      />
+    ) : demoMode === "mirror" || demoMode === "app" ? (
       <DemoWindow
         mode={demoMode}
         deviceName={params.get("device") ?? "Pixel 9 Pro (Demo)"}
