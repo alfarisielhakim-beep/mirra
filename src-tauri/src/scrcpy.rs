@@ -787,22 +787,21 @@ fn setup_borderless_window_and_pill(
             GetWindowThreadProcessId(hwnd, &mut pid);
             let state = &mut *(l_param as *mut SearchState);
             if pid == state.target_pid {
-                let pref = DWMWCP_ROUND;
-                let _ = DwmSetWindowAttribute(
-                    hwnd,
-                    DWMWA_WINDOW_CORNER_PREFERENCE,
-                    &pref,
-                    std::mem::size_of::<u32>() as u32,
-                );
-                state.found_hwnd = hwnd;
-                return 0;
+                if let Some(r) = get_hwnd_rect(hwnd) {
+                    let w = r.right - r.left;
+                    let h = r.bottom - r.top;
+                    if w >= 200 && h >= 200 {
+                        state.found_hwnd = hwnd;
+                        return 0;
+                    }
+                }
             }
             1
         }
     }
 
     let mut scrcpy_hwnd: isize = 0;
-    for _ in 0..25 {
+    for _ in 0..40 {
         std::thread::sleep(std::time::Duration::from_millis(150));
         let mut state = SearchState {
             target_pid,
@@ -819,6 +818,19 @@ fn setup_borderless_window_and_pill(
 
     if scrcpy_hwnd == 0 {
         return;
+    }
+
+    // Let scrcpy finish its initial SDL_SetWindowSize / SDL_SetWindowPosition,
+    // then apply Windows 11 rounded corners on the settled video window.
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    unsafe {
+        let pref = DWMWCP_ROUND;
+        let _ = DwmSetWindowAttribute(
+            scrcpy_hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            &pref,
+            std::mem::size_of::<u32>() as u32,
+        );
     }
 
     let Some(rect) = get_hwnd_rect(scrcpy_hwnd) else {
@@ -883,7 +895,7 @@ fn setup_borderless_window_and_pill(
             WebviewUrl::App("index.html?mirrorResize=1".into()),
         )
         .title(format!("Mirra Resize - {device_name}"))
-        .inner_size(22.0, 22.0)
+        .inner_size(24.0, 24.0)
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -896,13 +908,13 @@ fn setup_borderless_window_and_pill(
         let grip_size = grip_win
             .as_ref()
             .and_then(|g| g.outer_size().ok())
-            .unwrap_or(tauri::PhysicalSize::new(22, 22));
+            .unwrap_or(tauri::PhysicalSize::new(24, 24));
         let grip_w = grip_size.width as i32;
         let grip_h = grip_size.height as i32;
         if let Some(ref g) = grip_win {
             let _ = g.set_position(tauri::PhysicalPosition::new(
-                rect.left + scrcpy_w - grip_w + 4,
-                initial_top + scrcpy_h - grip_h + 4,
+                rect.left + scrcpy_w - grip_w - 6,
+                initial_top + scrcpy_h - grip_h - 6,
             ));
         }
 
@@ -928,8 +940,8 @@ fn setup_borderless_window_and_pill(
                 if let Some(ref g) = grip_for_pill {
                     syncing_pill.store(true, std::sync::atomic::Ordering::Relaxed);
                     let _ = g.set_position(tauri::PhysicalPosition::new(
-                        target_x + live_w - grip_w + 4,
-                        target_y + live_h - grip_h + 4,
+                        target_x + live_w - grip_w - 6,
+                        target_y + live_h - grip_h - 6,
                     ));
                     syncing_pill.store(false, std::sync::atomic::Ordering::Relaxed);
                 }
@@ -947,7 +959,7 @@ fn setup_borderless_window_and_pill(
                     let Some(cur) = get_hwnd_rect(scrcpy_hwnd) else {
                         return;
                     };
-                    let new_w = ((pos.x + grip_w - 4) - cur.left).max(220);
+                    let new_w = ((pos.x + grip_w + 6) - cur.left).max(220);
                     let new_h = ((new_w as f64 / aspect).round() as i32).max(320);
                     resize_hwnd(scrcpy_hwnd, new_w, new_h);
                     syncing_grip.store(true, std::sync::atomic::Ordering::Relaxed);
