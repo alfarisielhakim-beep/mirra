@@ -109,6 +109,7 @@ async fn start_app_window(
     display_preset: VirtualDisplayPreset,
     mirror_config: MirrorConfig,
     single_dex_window: bool,
+    clean_dex_display: bool,
     is_mock: bool,
 ) -> Result<AppSession, String> {
     let custom_dir = state.settings.lock().unwrap().custom_scrcpy_dir.clone();
@@ -122,6 +123,7 @@ async fn start_app_window(
         &display_preset,
         &mirror_config,
         single_dex_window,
+        clean_dex_display,
         is_mock,
     )
 }

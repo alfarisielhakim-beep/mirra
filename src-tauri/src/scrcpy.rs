@@ -162,6 +162,7 @@ impl ScrcpySessionManager {
         display_preset: &VirtualDisplayPreset,
         config: &MirrorConfig,
         single_dex_window: bool,
+        clean_dex_display: bool,
         is_mock: bool,
     ) -> Result<AppSession, String> {
         if single_dex_window {
@@ -243,9 +244,9 @@ impl ScrcpySessionManager {
         let allow_audio = config.audio_enabled && !self.has_active_session_for_device(device_serial);
 
         let display_spec = match display_preset {
-            VirtualDisplayPreset::Phone => "900x2000/360",
-            VirtualDisplayPreset::Tablet => "1280x800/200",
-            VirtualDisplayPreset::Desktop => "1600x900/200",
+            VirtualDisplayPreset::Phone => "720x1560/300",
+            VirtualDisplayPreset::Tablet => "1024x640/180",
+            VirtualDisplayPreset::Desktop => "1280x720/160",
         };
 
         let mut args = vec![
@@ -257,6 +258,14 @@ impl ScrcpySessionManager {
             "--window-title".to_string(),
             format!("{} - {device_name}", app_info.name),
         ];
+
+        if clean_dex_display {
+            args.push("--no-vd-system-decorations".to_string());
+        }
+        if config.max_size > 0 && config.max_size < 1080 {
+            args.push("--max-size".to_string());
+            args.push(config.max_size.to_string());
+        }
 
         push_stream_quality_and_input_args(&mut args, config, allow_audio);
 

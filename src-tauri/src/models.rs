@@ -123,6 +123,8 @@ pub struct AppSettings {
     pub minimize_to_tray: bool,
     #[serde(default = "default_true")]
     pub single_dex_window: bool,
+    #[serde(default = "default_true")]
+    pub clean_dex_display: bool,
 }
 
 impl Default for AppSettings {
@@ -137,6 +139,7 @@ impl Default for AppSettings {
             pinned_apps: Vec::new(),
             minimize_to_tray: true,
             single_dex_window: true,
+            clean_dex_display: true,
         }
     }
 }

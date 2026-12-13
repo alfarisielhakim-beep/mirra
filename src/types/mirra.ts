@@ -52,6 +52,7 @@ export interface AppSettings {
   pinnedApps: string[];
   minimizeToTray: boolean;
   singleDexWindow: boolean;
+  cleanDexDisplay: boolean;
 }
 
 export interface TransferResult {

@@ -33,6 +33,8 @@ interface AppDrawerProps {
   mirrorConfig: MirrorConfig;
   singleDexWindow: boolean;
   onToggleSingleDexWindow: () => void;
+  cleanDexDisplay: boolean;
+  onToggleCleanDexDisplay: () => void;
   onError: (msg: string) => void;
 }
 
@@ -88,6 +90,8 @@ export function AppDrawer({
   mirrorConfig,
   singleDexWindow,
   onToggleSingleDexWindow,
+  cleanDexDisplay,
+  onToggleCleanDexDisplay,
   onError,
 }: AppDrawerProps) {
   const [appsByDevice, setAppsByDevice] = useState<
@@ -203,6 +207,7 @@ export function AppDrawer({
         displayPreset,
         mirrorConfig,
         singleDexWindow,
+        cleanDexDisplay,
         isMock: device.transport === "mock",
       });
     } catch (e) {
@@ -297,6 +302,21 @@ export function AppDrawer({
         >
           <AppWindow className="w-3.5 h-3.5" aria-hidden="true" />
           Single Window
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleCleanDexDisplay}
+          aria-pressed={cleanDexDisplay}
+          title="Hide secondary launcher and stretched wallpaper on virtual display"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-medium border transition-colors cursor-pointer ${
+            cleanDexDisplay
+              ? "bg-indigo-600/15 border-indigo-500/40 text-indigo-600 dark:text-indigo-300"
+              : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400"
+          }`}
+        >
+          <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+          Clean Display
         </button>
 
         <div className="inline-flex items-center gap-1.5">

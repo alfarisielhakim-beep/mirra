@@ -33,6 +33,7 @@ export const api = {
     displayPreset: VirtualDisplayPreset;
     mirrorConfig: MirrorConfig;
     singleDexWindow: boolean;
+    cleanDexDisplay: boolean;
     isMock: boolean;
   }) => invoke<AppSession>("start_app_window", params),
   stopSession: (sessionId: string) =>

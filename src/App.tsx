@@ -45,6 +45,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   pinnedApps: [],
   minimizeToTray: true,
   singleDexWindow: true,
+  cleanDexDisplay: true,
 };
 
 export function App() {
@@ -274,6 +275,13 @@ export function App() {
                   handleUpdateSettings({
                     ...settings,
                     singleDexWindow: !settings.singleDexWindow,
+                  })
+                }
+                cleanDexDisplay={settings.cleanDexDisplay}
+                onToggleCleanDexDisplay={() =>
+                  handleUpdateSettings({
+                    ...settings,
+                    cleanDexDisplay: !settings.cleanDexDisplay,
                   })
                 }
                 onError={showToast}
