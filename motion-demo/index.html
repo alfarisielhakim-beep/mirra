@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mirra — 33s Product Launch Motion Demo (9:16)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-2: #121216;
+      --border: #27272a;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --indigo: #6366f1;
+      --indigo-deep: #4f46e5;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #030305;
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body.render-mode {
+      background: var(--bg);
+    }
+
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    body.render-mode #viewport {
+      display: block;
+      width: 1080px;
+      height: 1920px;
+    }
+
+    #stage {
+      width: 1080px;
+      height: 1920px;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      transform-origin: center center;
+      box-shadow: 0 32px 120px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      border-radius: 28px;
+      user-select: none;
+    }
+
+    body.render-mode #stage {
+      transform: none !important;
+      box-shadow: none;
+      border-radius: 0;
+    }
+
+    /* Studio Background Layer */
+    .studio-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 10%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 10%, transparent 80%);
+      pointer-events: none;
+    }
+
+    .ambient-light {
+      position: absolute;
+      width: 960px;
+      height: 960px;
+      left: 60px;
+      top: 380px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.20) 0%, rgba(56, 189, 248, 0.09) 42%, transparent 72%);
+      filter: blur(48px);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .ambient-light-2 {
+      position: absolute;
+      width: 720px;
+      height: 720px;
+      left: 180px;
+      top: 620px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(16, 185, 129, 0.08) 45%, transparent 70%);
+      filter: blur(56px);
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    /* Scene Containers */
+    .scene {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      perspective: 1400px;
+      will-change: opacity, transform;
+    }
+
+    /* Safe zone helper (preview only) */
+    #safe-zone-guide {
+      position: absolute;
+      left: 96px;
+      right: 120px;
+      top: 260px;
+      bottom: 460px;
+      border: 2px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      pointer-events: none;
+      display: none;
+      z-index: 90;
+    }
+    #safe-zone-guide::after {
+      content: "REELS SAFE ZONE (y: 260–1460)";
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: rgba(56, 189, 248, 0.75);
+    }
+    #stage.show-safe-zone #safe-zone-guide { display: block; }
+
+    /* Typography Primitives */
+    .k-word {
+      position: absolute;
+      left: 96px;
+      right: 96px;
+      top: 760px;
+      text-align: center;
+      font-size: 132px;
+      font-weight: 300;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      will-change: transform, opacity, filter;
+    }
+    .accent-indigo { color: var(--indigo); }
+    .accent-cyan { color: var(--cyan); }
+    .accent-emerald { color: var(--emerald); }
+    .text-primary { color: var(--text); }
+    .text-muted { color: var(--muted); }
+
+    /* Glass Surfaces */
+    .glass-tile {
+      background: linear-gradient(155deg, rgba(39, 39, 42, 0.72), rgba(18, 18, 22, 0.88));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 32px 80px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(99, 102, 241, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .glass-card {
+      background: rgba(24, 24, 27, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      border-radius: 28px;
+    }
+
+    /* Beat 2: Hero Concept */
+    .hero-stack {
+      position: absolute;
+      left: 96px;
+      right: 96px;
+      top: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 54px;
+    }
+    .hero-line {
+      font-size: 86px;
+      font-weight: 300;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      text-align: center;
+    }
+    .hero-icon-wrap {
+      width: 248px;
+      height: 248px;
+      border-radius: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .hero-icon-wrap img {
+      width: 176px;
+      height: 176px;
+      border-radius: 38px;
+      display: block;
+    }
+    .click-ripple {
+      position: absolute;
+      inset: -16px;
+      border-radius: 68px;
+      border: 3px solid var(--cyan);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Beat 3: Drop-In Mobile */
+    .beat-headline {
+      position: absolute;
+      left: 96px;
+      right: 112px;
+      top: 330px;
+      text-align: center;
+      font-size: 76px;
+      font-weight: 300;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+    }
+    .phone-frame {
+      position: absolute;
+      width: 470px;
+      height: 820px;
+      left: 305px;
+      top: 575px;
+      border-radius: 46px;
+      padding: 14px;
+      background: linear-gradient(160deg, #27272a, #121216);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 40px 100px rgba(0, 0, 0, 0.78),
+        0 0 60px rgba(99, 102, 241, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.20);
+      transform-style: preserve-3d;
+    }
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 34px;
+      overflow: hidden;
+      background: #09090b;
+      position: relative;
+    }
+    .phone-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .qr-floating-card {
+      position: absolute;
+      right: 138px;
+      top: 980px;
+      width: 296px;
+      padding: 22px;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .qr-box {
+      width: 144px;
+      height: 144px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-label {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .qr-sub {
+      font-size: 17px;
+      color: var(--cyan);
+      font-weight: 500;
+    }
+
+    /* Beat 4: Multi-Device Cluster */
+    .cluster-title {
+      position: absolute;
+      left: 96px;
+      right: 112px;
+      top: 760px;
+      text-align: center;
+      font-size: 82px;
+      font-weight: 300;
+      letter-spacing: -0.035em;
+      z-index: 5;
+    }
+    .cluster-card {
+      position: absolute;
+      padding: 24px 28px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .status-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 20px;
+      font-weight: 500;
+      background: rgba(99, 102, 241, 0.16);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #c7d2fe;
+    }
+    .pill-tag.cyan {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+    .pill-tag.emerald {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #a7f3d0;
+    }
+
+    /* Beat 5: Macro Progress Meter */
+    .meter-wrap {
+      position: absolute;
+      left: 96px;
+      right: 112px;
+      top: 660px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+    .meter-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .meter-spec {
+      font-size: 30px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+    }
+    .meter-counter {
+      font-size: 118px;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    .meter-track {
+      width: 100%;
+      height: 92px;
+      border-radius: 9999px;
+      background: rgba(24, 24, 27, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7), inset 0 2px 8px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, var(--indigo-deep) 0%, var(--indigo) 52%, var(--cyan) 100%);
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Beat 6: Connected Ring */
+    .done-wrap {
+      position: absolute;
+      left: 96px;
+      right: 112px;
+      top: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 44px;
+    }
+    .done-title {
+      font-size: 86px;
+      font-weight: 300;
+      letter-spacing: -0.035em;
+      color: var(--cyan);
+    }
+    .done-ring {
+      width: 240px;
+      height: 240px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(16, 185, 129, 0.65);
+      background: radial-gradient(circle at 35% 30%, rgba(16, 185, 129, 0.18), rgba(24, 24, 27, 0.92));
+      box-shadow: 0 0 64px rgba(16, 185, 129, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      position: relative;
+    }
+    .confetti-layer {
+      position: absolute;
+      left: 540px;
+      top: 840px;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .confetti-piece {
+      position: absolute;
+      border-radius: 4px;
+    }
+
+    /* Beat 7 & 8: 3D Desktop UI Showcase & Flip */
+    .ui-stage-header {
+      position: absolute;
+      left: 96px;
+      right: 112px;
+      top: 300px;
+      text-align: center;
+    }
+    .ui-kicker {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--indigo);
+      margin-bottom: 14px;
+    }
+    .ui-title {
+      font-size: 68px;
+      font-weight: 300;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+      color: var(--text);
+    }
+    .desktop-window-3d {
+      position: absolute;
+      left: 112px;
+      top: 525px;
+      width: 848px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #09090b;
+      box-shadow:
+        0 42px 110px rgba(0, 0, 0, 0.82),
+        0 0 70px rgba(99, 102, 241, 0.16);
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+    }
+    .desktop-window-3d img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .feature-chips {
+      position: absolute;
+      left: 96px;
+      right: 120px;
+      top: 1185px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+    .feature-chip {
+      padding: 14px 22px;
+      border-radius: 16px;
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+      background: rgba(24, 24, 27, 0.90);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Beat 8 orbiting phone & mode badges */
+    .dex-mini-phone {
+      position: absolute;
+      right: 132px;
+      top: 935px;
+      width: 236px;
+      border-radius: 28px;
+      padding: 8px;
+      background: #18181b;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+    .dex-mini-phone img {
+      width: 100%;
+      height: auto;
+      border-radius: 20px;
+      display: block;
+    }
+    .dex-mode-bar {
+      position: absolute;
+      left: 96px;
+      top: 1215px;
+      display: flex;
+      gap: 14px;
+    }
+    .dex-mode-pill {
+      padding: 15px 24px;
+      border-radius: 16px;
+      font-size: 24px;
+      font-weight: 500;
+      background: #18181b;
+      border: 1px solid #27272a;
+      color: var(--muted);
+    }
+    .dex-mode-pill.active {
+      background: var(--indigo-deep);
+      border-color: var(--indigo);
+      color: #ffffff;
+      box-shadow: 0 12px 32px rgba(79, 70, 229, 0.45);
+    }
+
+    /* Beat 9: 1-Click Action & Wipe */
+    .action-card {
+      position: absolute;
+      left: 96px;
+      right: 112px;
+      top: 560px;
+      padding: 56px 48px;
+      border-radius: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 36px;
+      text-align: center;
+    }
+    .action-sub {
+      font-size: 30px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .cta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      padding: 30px 62px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, var(--indigo-deep), var(--indigo));
+      color: #ffffff;
+      font-size: 40px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      box-shadow: 0 22px 60px rgba(79, 70, 229, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .wipe-emblem {
+      position: absolute;
+      left: 540px;
+      top: 860px;
+      width: 240px;
+      height: 240px;
+      margin-left: -120px;
+      margin-top: -120px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* Beat 10: Tagline */
+    .tagline-wrap {
+      position: absolute;
+      left: 96px;
+      right: 112px;
+      top: 700px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 34px;
+      text-align: center;
+    }
+    .tagline-trail {
+      width: 560px;
+      height: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent, var(--indigo), var(--cyan), transparent);
+      opacity: 0;
+    }
+    .tagline-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      font-size: 82px;
+      font-weight: 300;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+    }
+    .tagline-stack {
+      font-size: 28px;
+      font-weight: 400;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+    }
+
+    /* Beat 11: Outro Lockup */
+    .outro-wrap {
+      position: absolute;
+      left: 96px;
+      right: 112px;
+      top: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+      text-align: center;
+    }
+    .outro-brand {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .outro-logo {
+      width: 116px;
+      height: 116px;
+      border-radius: 28px;
+      box-shadow: 0 20px 56px rgba(99, 102, 241, 0.35);
+    }
+    .outro-name {
+      font-size: 112px;
+      font-weight: 500;
+      letter-spacing: -0.045em;
+      color: var(--text);
+      line-height: 1;
+    }
+    .outro-subtitle {
+      font-size: 38px;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: -0.02em;
+    }
+    .outro-badges {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .outro-url {
+      margin-top: 24px;
+      padding: 18px 34px;
+      border-radius: 9999px;
+      background: rgba(24, 24, 27, 0.92);
+      border: 1px solid #27272a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 24px;
+      color: var(--cyan);
+      letter-spacing: -0.01em;
+    }
+
+    /* Vector Pointer Cursor */
+    #cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 68px;
+      height: 68px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 60;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+      will-change: transform, opacity;
+    }
+
+    /* Preview Player HUD (hidden in ?render mode) */
+    #hud {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      background: rgba(18, 18, 22, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      z-index: 100;
+      font-size: 13px;
+      color: var(--text);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    body.render-mode #hud { display: none; }
+
+    #hud button {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #hud button:hover { background: rgba(99, 102, 241, 0.35); }
+    #hud input[type="range"] {
+      width: 240px;
+      accent-color: var(--indigo);
+      cursor: pointer;
+    }
+    #hud-time {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 92px;
+      text-align: right;
+    }
+    #hud-beat {
+      color: var(--cyan);
+      font-weight: 600;
+      min-width: 118px;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <div class="studio-grid"></div>
+      <div class="ambient-light" id="amb1"></div>
+      <div class="ambient-light-2" id="amb2"></div>
+      <div id="safe-zone-guide"></div>
+
+      <!-- BEAT 1: 0.0 - 2.5s Kinetic Word-Swap Hook -->
+      <div class="scene" id="scene-1">
+        <div class="k-word accent-indigo" id="s1-w1">Mirror</div>
+        <div class="k-word accent-cyan" id="s1-w2">Wireless</div>
+        <div class="k-word text-primary" id="s1-w3">DeX Apps</div>
+      </div>
+
+      <!-- BEAT 2: 2.5 - 5.5s Hero Concept Icon -->
+      <div class="scene" id="scene-2">
+        <div class="hero-stack" id="s2-stack">
+          <div class="hero-line text-primary" id="s2-top">Any Android</div>
+          <div class="hero-icon-wrap glass-tile" id="s2-icon">
+            <img src="assets/icon.png" alt="Mirra Icon" />
+            <div class="click-ripple" id="s2-ripple"></div>
+          </div>
+          <div class="hero-line accent-cyan" id="s2-bot">On Your PC</div>
+        </div>
+      </div>
+
+      <!-- BEAT 3: 5.5 - 7.8s Mobile Drop-In & Wireless QR -->
+      <div class="scene" id="scene-3">
+        <div class="beat-headline" id="s3-head">
+          <span class="accent-indigo" id="s3-h1">Plug in.</span>
+          <span class="text-primary" id="s3-h2"> Or </span>
+          <span class="accent-cyan" id="s3-h3">scan QR.</span>
+        </div>
+        <div class="phone-frame" id="s3-phone">
+          <div class="phone-screen">
+            <img src="assets/preview-phone.png" alt="Mirra Phone Mirroring" />
+          </div>
+        </div>
+        <div class="qr-floating-card glass-tile" id="s3-qr">
+          <div class="qr-box">
+            <!-- Crisp geometric QR pairing pattern -->
+            <svg width="120" height="120" viewBox="0 0 21 21" fill="#09090b" shape-rendering="crispEdges">
+              <path d="M0,0h7v7h-7z M1,1v5h5v-5z M2,2h3v3h-3z" />
+              <path d="M14,0h7v7h-7z M15,1v5h5v-5z M16,2h3v3h-3z" />
+              <path d="M0,14h7v7h-7z M1,15v5h5v-5z M2,16h3v3h-3z" />
+              <path d="M9,0h2v2h-2z M11,2h2v2h-2z M8,4h3v2h-3z M9,8h3v3h-3z M13,8h2v2h-2z M16,9h3v2h-3z M8,12h2v3h-2z M11,13h3v2h-3z M15,12h2v3h-2z M18,14h3v2h-3z M9,17h2v4h-2z M12,16h3v2h-3z M16,17h2v4h-2z M19,18h2v3h-2z M0,9h3v2h-3z M4,8h3v3h-3z M2,11h3v2h-3z" />
+            </svg>
+          </div>
+          <div class="qr-label">Wireless QR Pairing</div>
+          <div class="qr-sub">Android 11+ · mDNS</div>
+        </div>
+      </div>
+
+      <!-- BEAT 4: 7.8 - 10.5s Multi-Device Cluster -->
+      <div class="scene" id="scene-4">
+        <div class="cluster-title" id="s4-title">
+          <span class="accent-indigo">USB.</span>
+          <span class="accent-cyan"> Wi-Fi.</span>
+          <span class="text-primary"> DeX.</span>
+        </div>
+
+        <div class="cluster-card glass-card" id="s4-c1" style="left: 96px; top: 340px; width: 470px;">
+          <div class="status-dot"></div>
+          <div>
+            <div style="font-size: 28px; font-weight: 600;">Pixel 9 Pro</div>
+            <div style="font-size: 21px; color: var(--muted); margin-top: 4px;">Android 15 · 86%</div>
+          </div>
+          <div class="pill-tag" style="margin-left: auto;">USB</div>
+        </div>
+
+        <div class="cluster-card glass-card" id="s4-c2" style="right: 112px; top: 515px; width: 470px;">
+          <div class="status-dot"></div>
+          <div>
+            <div style="font-size: 28px; font-weight: 600;">SM-A356E</div>
+            <div style="font-size: 21px; color: var(--muted); margin-top: 4px;">Android 16 · 88%</div>
+          </div>
+          <div class="pill-tag cyan" style="margin-left: auto;">Wi-Fi</div>
+        </div>
+
+        <div class="cluster-card glass-card" id="s4-c3" style="left: 96px; top: 960px; width: 455px;">
+          <div style="font-size: 28px; font-weight: 600;">Galaxy Tab S9</div>
+          <div class="pill-tag emerald" style="margin-left: auto;">Ready</div>
+        </div>
+
+        <div class="cluster-card glass-card" id="s4-c4" style="right: 112px; top: 1140px; width: 490px;">
+          <div>
+            <div style="font-size: 26px; font-weight: 600;">1-Click Switch to Wi-Fi</div>
+            <div style="font-size: 20px; color: var(--muted); margin-top: 4px;">Auto-handoff · Zero CLI setup</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BEAT 5: 10.5 - 12.8s Macro Stream Meter -->
+      <div class="scene" id="scene-5">
+        <div class="meter-wrap" id="s5-wrap">
+          <div class="meter-top">
+            <div class="meter-spec">Ultra · 1440p · 60fps · 16 Mbps</div>
+          </div>
+          <div class="meter-counter">
+            <span class="accent-cyan" id="s5-num">0</span><span class="text-muted">/100</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="s5-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BEAT 6: 12.8 - 14.5s Connected Badge -->
+      <div class="scene" id="scene-6">
+        <div class="done-wrap" id="s6-wrap">
+          <div class="done-title" id="s6-title">Connected</div>
+          <div class="done-ring" id="s6-ring">
+            <svg width="110" height="110" viewBox="0 0 64 64" fill="none">
+              <path id="s6-check" d="M16 33 L27 44 L48 21" stroke="#10b981" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60" />
+            </svg>
+          </div>
+        </div>
+        <div class="confetti-layer" id="s6-confetti"></div>
+      </div>
+
+      <!-- BEAT 7: 14.5 - 18.0s 3D Desktop Control Center -->
+      <div class="scene" id="scene-7">
+        <div class="ui-stage-header" id="s7-head">
+          <div class="ui-kicker">MIRROR CONTROL CENTER</div>
+          <div class="ui-title">Zero CLI. Full Control.</div>
+        </div>
+        <div class="desktop-window-3d" id="s7-win">
+          <img src="assets/preview.png" alt="Mirra Mirror UI" />
+        </div>
+        <div class="feature-chips" id="s7-chips">
+          <div class="feature-chip">Borderless</div>
+          <div class="feature-chip">Turn Screen Off</div>
+          <div class="feature-chip">Audio Forwarding</div>
+          <div class="feature-chip">Stay Awake</div>
+        </div>
+      </div>
+
+      <!-- BEAT 8: 18.0 - 21.2s DeX-Style App Windows -->
+      <div class="scene" id="scene-8">
+        <div class="ui-stage-header" id="s8-head">
+          <div class="ui-kicker" style="color: var(--cyan);">VIRTUAL DISPLAYS</div>
+          <div class="ui-title">DeX-Style App Windows</div>
+        </div>
+        <div class="desktop-window-3d" id="s8-win">
+          <img src="assets/preview-apps.png" alt="Mirra DeX Apps UI" />
+        </div>
+        <div class="dex-mini-phone" id="s8-phone">
+          <img src="assets/preview-phone.png" alt="Floating App Window" />
+        </div>
+        <div class="dex-mode-bar" id="s8-modes">
+          <div class="dex-mode-pill">Phone</div>
+          <div class="dex-mode-pill">Tablet</div>
+          <div class="dex-mode-pill active">Desktop</div>
+        </div>
+      </div>
+
+      <!-- BEAT 9: 21.2 - 24.8s 1-Click Action + Dual-Screen Wipe -->
+      <div class="scene" id="scene-9">
+        <div class="action-card glass-tile" id="s9-card">
+          <div class="pill-tag emerald">Drop files or APKs anywhere</div>
+          <div style="font-size: 62px; font-weight: 300; letter-spacing: -0.035em; line-height: 1.12;">
+            Push files. Install APKs.<br />One desktop window.
+          </div>
+          <div class="action-sub">Persistent presets · System tray cleanup</div>
+          <div class="cta-pill" id="s9-btn">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6,4 20,12 6,20" />
+            </svg>
+            <span>Start Mirroring</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graphic Wipe Emblem (between Beat 9 and Beat 10) -->
+      <svg class="wipe-emblem" id="wipe-emblem" viewBox="0 0 120 120" fill="none">
+        <rect x="14" y="22" width="66" height="48" rx="11" stroke="#6366f1" stroke-width="10" fill="#09090b" />
+        <rect x="58" y="42" width="44" height="62" rx="10" stroke="#38bdf8" stroke-width="10" fill="#09090b" />
+      </svg>
+
+      <!-- BEAT 10: 24.8 - 28.5s Tagline Sequence -->
+      <div class="scene" id="scene-10">
+        <div class="tagline-wrap" id="s10-wrap">
+          <div class="tagline-trail" id="s10-trail"></div>
+          <div class="tagline-row">
+            <span class="accent-indigo" id="s10-w1">Mirror.</span>
+            <span class="accent-cyan" id="s10-w2">Control.</span>
+            <span class="text-primary" id="s10-w3">Launch.</span>
+          </div>
+          <div class="tagline-stack" id="s10-sub">Built with Tauri v2, Rust &amp; scrcpy</div>
+        </div>
+      </div>
+
+      <!-- BEAT 11: 28.5 - 33.0s Final Brand Lockup -->
+      <div class="scene" id="scene-11">
+        <div class="outro-wrap" id="s11-wrap">
+          <div class="outro-brand" id="s11-brand">
+            <img class="outro-logo" src="assets/icon.png" alt="Mirra Logo" />
+            <div class="outro-name">Mirra</div>
+          </div>
+          <div class="outro-subtitle" id="s11-sub">Android Control Center</div>
+          <div class="outro-badges" id="s11-badges">
+            <div class="pill-tag">Open Source</div>
+            <div class="pill-tag cyan">Windows x64</div>
+            <div class="pill-tag emerald">v0.1.0</div>
+          </div>
+          <div class="outro-url" id="s11-url"></div>
+        </div>
+      </div>
+
+      <!-- Vector Pointer Cursor -->
+      <svg id="cursor" viewBox="0 0 64 64" fill="none">
+        <path d="M14 8 L14 48 L25 38 L34 54 L41 50 L32 34 L47 34 Z" fill="#ffffff" stroke="#6366f1" stroke-width="3.5" stroke-linejoin="round" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- Interactive Preview HUD -->
+  <div id="hud">
+    <button id="btn-play">Pause</button>
+    <input id="scrubber" type="range" min="0" max="33" step="0.01" value="0" />
+    <span id="hud-time">00.00 / 33.00</span>
+    <span id="hud-beat">1. Hook</span>
+    <button id="btn-safe">Safe Zone</button>
+  </div>
+
+  <script>
+    const DURATION = 33.0;
+    const params = new URLSearchParams(window.location.search);
+    const IS_RENDER = params.has("render");
+    const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (IS_RENDER) {
+      document.body.classList.add("render-mode");
+    }
+
+    // Math & Easing Helpers (crisp ease-out / ease-in-out, zero bouncy overshoot)
+    const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const prog = (t, start, end) => clamp((t - start) / (end - start), 0, 1);
+    const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - clamp(x), 4);
+    const easeInOutCubic = (x) => {
+      const t = clamp(x);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Pre-generate sparse geometric confetti for Beat 6 (lateral + lower arc so it never crosses the "Connected" heading)
+    const confettiSpecs = [
+      { ang: -175, dist: 245, w: 18, h: 9, c: "#6366f1", rot: 35 },
+      { ang: -152, dist: 265, w: 14, h: 14, c: "#38bdf8", rot: 70 },
+      { ang: -28,  dist: 265, w: 18, h: 9, c: "#38bdf8", rot: -50 },
+      { ang: -5,   dist: 245, w: 16, h: 9, c: "#10b981", rot: 60 },
+      { ang: 28,   dist: 260, w: 14, h: 14, c: "#6366f1", rot: -35 },
+      { ang: 62,   dist: 255, w: 18, h: 9, c: "#10b981", rot: 25 },
+      { ang: 118,  dist: 255, w: 16, h: 9, c: "#6366f1", rot: -40 },
+      { ang: 152,  dist: 260, w: 14, h: 14, c: "#38bdf8", rot: -60 },
+    ];
+    const confettiContainer = $("s6-confetti");
+    const confettiEls = confettiSpecs.map((s) => {
+      const el = document.createElement("div");
+      el.className = "confetti-piece";
+      el.style.width = s.w + "px";
+      el.style.height = s.h + "px";
+      el.style.background = s.c;
+      confettiContainer.appendChild(el);
+      return { el, ...s };
+    });
+
+    const URL_TEXT = "github.com/alfarisielhakim-beep/mirra";
+
+    const BEATS = [
+      [0.0,  2.5,  "1. Hook"],
+      [2.5,  5.5,  "2. Hero Icon"],
+      [5.5,  7.8,  "3. QR Drop-In"],
+      [7.8,  10.5, "4. Cluster"],
+      [10.5, 12.8, "5. Stream Meter"],
+      [12.8, 14.5, "6. Connected"],
+      [14.5, 18.0, "7. 3D Desktop"],
+      [18.0, 21.2, "8. DeX Apps"],
+      [21.2, 24.8, "9. Start CTA"],
+      [24.8, 28.5, "10. Tagline"],
+      [28.5, 33.0, "11. Outro"],
+    ];
+
+    function setScene(id, opacity) {
+      const el = $(id);
+      const o = clamp(opacity);
+      el.style.opacity = o.toFixed(4);
+      el.style.visibility = o > 0.002 ? "visible" : "hidden";
+    }
+
+    function renderFrame(rawT) {
+      const t = clamp(rawT, 0, DURATION);
+
+      // Ambient studio light choreography
+      const amb1 = $("amb1");
+      const amb2 = $("amb2");
+      const ambShiftX = Math.sin(t * 0.45) * 70;
+      const ambShiftY = Math.cos(t * 0.35) * 90;
+      amb1.style.transform = `translate3d(${ambShiftX}px, ${ambShiftY}px, 0)`;
+      amb2.style.opacity = (t >= 12.2 && t <= 16.0) ? (0.85 * Math.sin(prog(t, 12.2, 16.0) * Math.PI)).toFixed(3) : "0";
+
+      // Default hide cursor & wipe emblem unless active
+      const cursor = $("cursor");
+      let cursorVis = 0, cursorX = 820, cursorY = 1200, cursorScale = 1;
+      const wipe = $("wipe-emblem");
+      wipe.style.opacity = "0";
+
+      // ============================================================
+      // BEAT 1 (0.0 - 2.5s): Kinetic Word-Swap Hook
+      // ============================================================
+      if (t < 2.65) {
+        const s1Out = 1 - easeInOutCubic(prog(t, 2.25, 2.55));
+        setScene("scene-1", s1Out);
+
+        const words = [
+          { el: $("s1-w1"), a: 0.00, b: 0.85 },
+          { el: $("s1-w2"), a: 0.80, b: 1.65 },
+          { el: $("s1-w3"), a: 1.60, b: 2.50 },
+        ];
+        words.forEach((w) => {
+          const enter = easeOutQuart(prog(t, w.a, w.a + 0.24));
+          const exit = easeInOutCubic(prog(t, w.b - 0.16, w.b + 0.06));
+          const op = (t >= w.a && t <= w.b + 0.08) ? enter * (1 - exit) : 0;
+          const blur = (1 - enter) * 14 + exit * 12;
+          const scale = lerp(0.86, 1.0, enter) + exit * 0.10;
+          w.el.style.opacity = op.toFixed(3);
+          w.el.style.transform = `translate3d(0, ${(1 - enter) * 28 - exit * 20}px, 0) scale(${scale.toFixed(4)})`;
+          w.el.style.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : "none";
+        });
+      } else {
+        setScene("scene-1", 0);
+      }
+
+      // ============================================================
+      // BEAT 2 (2.5 - 5.5s): Hero Concept Icon + Cursor Click
+      // ============================================================
+      if (t >= 2.35 && t <= 5.7) {
+        const enter = easeOutQuart(prog(t, 2.45, 3.05));
+        const exit = easeInOutCubic(prog(t, 5.15, 5.55));
+        setScene("scene-2", enter * (1 - exit));
+
+        const pushIn = easeInOutCubic(prog(t, 3.9, 5.15));
+        const clickDip = t >= 4.65 && t <= 4.95 ? Math.sin(prog(t, 4.65, 4.95) * Math.PI) : 0;
+
+        $("s2-top").style.opacity = (enter * (1 - pushIn * 0.7)).toFixed(3);
+        $("s2-top").style.transform = `translate3d(0, ${lerp(-36, 0, enter) - pushIn * 40}px, 0)`;
+
+        $("s2-bot").style.opacity = (enter * (1 - pushIn * 0.7)).toFixed(3);
+        $("s2-bot").style.transform = `translate3d(0, ${lerp(36, 0, enter) + pushIn * 40}px, 0)`;
+
+        const iconScale = lerp(0.76, 1.0, enter) + pushIn * 0.28 - clickDip * 0.07;
+        $("s2-icon").style.transform = `scale(${iconScale.toFixed(4)})`;
+
+        const ripP = prog(t, 4.72, 5.35);
+        $("s2-ripple").style.opacity = ripP > 0 ? ((1 - ripP) * 0.85).toFixed(3) : "0";
+        $("s2-ripple").style.transform = `scale(${lerp(0.95, 1.48, easeOutCubic(ripP)).toFixed(3)})`;
+
+        // Cursor enters at 3.85s and clicks icon at 4.72s
+        if (t >= 3.85 && t <= 5.35) {
+          const cIn = easeOutCubic(prog(t, 3.85, 4.55));
+          const cOut = easeInOutCubic(prog(t, 5.05, 5.35));
+          cursorVis = cIn * (1 - cOut);
+          cursorX = lerp(840, 565, cIn);
+          cursorY = lerp(1240, 860, cIn);
+          cursorScale = 1 - clickDip * 0.16;
+        }
+      } else {
+        setScene("scene-2", 0);
+      }
+
+      // ============================================================
+      // BEAT 3 (5.5 - 7.8s): Mobile Drop-In + QR Pairing
+      // ============================================================
+      if (t >= 5.35 && t <= 8.0) {
+        const enter = easeOutQuart(prog(t, 5.45, 6.05));
+        const exit = easeInOutCubic(prog(t, 7.45, 7.85));
+        setScene("scene-3", enter * (1 - exit));
+
+        const h1 = easeOutCubic(prog(t, 5.45, 5.85));
+        const h2 = easeOutCubic(prog(t, 5.65, 6.00));
+        const h3 = easeOutCubic(prog(t, 5.80, 6.20));
+        $("s3-h1").style.opacity = h1.toFixed(3);
+        $("s3-h2").style.opacity = h2.toFixed(3);
+        $("s3-h3").style.opacity = h3.toFixed(3);
+        $("s3-head").style.transform = `translate3d(0, ${lerp(28, 0, enter)}px, 0)`;
+
+        const phoneIn = easeOutQuart(prog(t, 5.55, 6.35));
+        const drift = prog(t, 6.35, 7.8);
+        const rx = lerp(24, 10, phoneIn) - drift * 4;
+        const ry = lerp(-24, -12, phoneIn) + drift * 6;
+        const px = lerp(-150, -45, phoneIn);
+        const py = lerp(260, 0, phoneIn) - drift * 18;
+        $("s3-phone").style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) scale(${lerp(0.88, 0.98, phoneIn).toFixed(3)})`;
+
+        const qrIn = easeOutQuart(prog(t, 6.0, 6.65));
+        $("s3-qr").style.opacity = qrIn.toFixed(3);
+        $("s3-qr").style.transform = `translate3d(${lerp(90, 0, qrIn).toFixed(1)}px, ${lerp(60, 0, qrIn).toFixed(1)}px, 60px) scale(${lerp(0.88, 1, qrIn).toFixed(3)})`;
+      } else {
+        setScene("scene-3", 0);
+      }
+
+      // ============================================================
+      // BEAT 4 (7.8 - 10.5s): Multi-Device Format Cluster
+      // ============================================================
+      if (t >= 7.65 && t <= 10.7) {
+        const enter = easeOutQuart(prog(t, 7.75, 8.35));
+        const exit = easeInOutCubic(prog(t, 10.15, 10.55));
+        setScene("scene-4", enter * (1 - exit));
+
+        const orbit = prog(t, 8.2, 10.5);
+        $("s4-title").style.transform = `scale(${(lerp(0.90, 1.0, enter) + orbit * 0.04).toFixed(4)})`;
+
+        const c1 = easeOutQuart(prog(t, 7.80, 8.40));
+        const c2 = easeOutQuart(prog(t, 7.95, 8.55));
+        const c3 = easeOutQuart(prog(t, 8.10, 8.70));
+        const c4 = easeOutQuart(prog(t, 8.25, 8.85));
+
+        $("s4-c1").style.opacity = c1.toFixed(3);
+        $("s4-c1").style.transform = `translate3d(${lerp(-140, 0, c1) + orbit * 14}px, ${lerp(-80, 0, c1)}px, 0) rotateY(8deg) rotateX(4deg)`;
+
+        $("s4-c2").style.opacity = c2.toFixed(3);
+        $("s4-c2").style.transform = `translate3d(${lerp(140, 0, c2) - orbit * 14}px, ${lerp(-50, 0, c2)}px, 0) rotateY(-8deg) rotateX(4deg)`;
+
+        $("s4-c3").style.opacity = c3.toFixed(3);
+        $("s4-c3").style.transform = `translate3d(${lerp(-140, 0, c3) + orbit * 12}px, ${lerp(90, 0, c3)}px, 0) rotateY(8deg) rotateX(-4deg)`;
+
+        $("s4-c4").style.opacity = c4.toFixed(3);
+        $("s4-c4").style.transform = `translate3d(${lerp(140, 0, c4) - orbit * 12}px, ${lerp(110, 0, c4)}px, 0) rotateY(-8deg) rotateX(-4deg)`;
+      } else {
+        setScene("scene-4", 0);
+      }
+
+      // ============================================================
+      // BEAT 5 (10.5 - 12.8s): Macro Stream Quality Meter
+      // ============================================================
+      if (t >= 10.35 && t <= 13.0) {
+        const enter = easeOutQuart(prog(t, 10.45, 10.95));
+        const exit = easeInOutCubic(prog(t, 12.50, 12.85));
+        setScene("scene-5", enter * (1 - exit));
+
+        const fillP = easeOutCubic(prog(t, 10.65, 12.45));
+        const count = Math.round(fillP * 100);
+        $("s5-num").textContent = String(count);
+        $("s5-fill").style.width = (fillP * 100).toFixed(2) + "%";
+
+        const collapseScale = lerp(1.0, 0.72, exit);
+        $("s5-wrap").style.transform = `translate3d(0, ${lerp(36, 0, enter)}px, 0) scale(${(lerp(0.92, 1.0, enter) * collapseScale).toFixed(4)})`;
+      } else {
+        setScene("scene-5", 0);
+      }
+
+      // ============================================================
+      // BEAT 6 (12.8 - 14.5s): Connected Completion Badge
+      // ============================================================
+      if (t >= 12.65 && t <= 14.7) {
+        const enter = easeOutQuart(prog(t, 12.75, 13.20));
+        const exit = easeInOutCubic(prog(t, 14.15, 14.55));
+        setScene("scene-6", enter * (1 - exit));
+
+        $("s6-ring").style.transform = `scale(${(lerp(0.74, 1.0, enter) + exit * 0.16).toFixed(4)})`;
+        $("s6-title").style.transform = `translate3d(0, ${lerp(24, 0, enter)}px, 0)`;
+
+        const checkP = easeOutCubic(prog(t, 12.95, 13.55));
+        $("s6-check").style.strokeDashoffset = lerp(60, 0, checkP).toFixed(1);
+
+        const burstP = easeOutQuart(prog(t, 13.0, 14.1));
+        const burstOp = t >= 13.0 ? Math.sin(clamp(prog(t, 13.0, 14.3)) * Math.PI) : 0;
+        confettiEls.forEach((c) => {
+          const rad = (c.ang * Math.PI) / 180;
+          const d = c.dist * burstP;
+          const cx = Math.cos(rad) * d;
+          const cy = Math.sin(rad) * d;
+          c.el.style.opacity = burstOp.toFixed(3);
+          c.el.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) rotate(${(c.rot * burstP).toFixed(1)}deg)`;
+        });
+      } else {
+        setScene("scene-6", 0);
+      }
+
+      // ============================================================
+      // BEAT 7 (14.5 - 18.0s): 3D Desktop Control Center + Y-Flip
+      // ============================================================
+      if (t >= 14.35 && t <= 18.05) {
+        const enter = easeOutQuart(prog(t, 14.45, 15.10));
+        const flipOut = easeInOutCubic(prog(t, 17.40, 18.00));
+        setScene("scene-7", enter * (1 - prog(t, 17.85, 18.02)));
+
+        const push = prog(t, 15.0, 17.4);
+        const rotY = lerp(-16, -4, push) + flipOut * 94;
+        const rotX = lerp(12, 5, push);
+        const sc = lerp(0.88, 1.02, enter) + push * 0.05;
+
+        $("s7-head").style.opacity = (enter * (1 - flipOut * 1.4)).toFixed(3);
+        $("s7-head").style.transform = `translate3d(0, ${lerp(24, 0, enter)}px, 0)`;
+
+        $("s7-win").style.transform = `rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+
+        const chipsIn = easeOutQuart(prog(t, 15.0, 15.7));
+        $("s7-chips").style.opacity = (chipsIn * (1 - flipOut * 1.6)).toFixed(3);
+        $("s7-chips").style.transform = `translate3d(0, ${lerp(36, 0, chipsIn)}px, 0)`;
+      } else {
+        setScene("scene-7", 0);
+      }
+
+      // ============================================================
+      // BEAT 8 (18.0 - 21.2s): DeX Apps Emerges from 3D Flip
+      // ============================================================
+      if (t >= 17.95 && t <= 21.4) {
+        const flipIn = easeOutQuart(prog(t, 17.98, 18.60));
+        const exit = easeInOutCubic(prog(t, 20.80, 21.25));
+        setScene("scene-8", prog(t, 17.98, 18.12) * (1 - exit));
+
+        const drift = prog(t, 18.5, 21.0);
+        const rotY = lerp(-90, 6, flipIn) - drift * 8;
+        const rotX = lerp(8, 4, drift);
+        const sc = lerp(0.92, 1.01, flipIn) + drift * 0.03;
+
+        $("s8-head").style.opacity = (easeOutCubic(prog(t, 18.2, 18.7)) * (1 - exit)).toFixed(3);
+        $("s8-win").style.transform = `rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+
+        const phoneIn = easeOutQuart(prog(t, 18.45, 19.15));
+        $("s8-phone").style.opacity = (phoneIn * (1 - exit)).toFixed(3);
+        $("s8-phone").style.transform = `translate3d(${lerp(80, 0, phoneIn)}px, ${lerp(70, -10 * drift, phoneIn)}px, 70px) rotateY(-10deg)`;
+
+        const modesIn = easeOutQuart(prog(t, 18.60, 19.25));
+        $("s8-modes").style.opacity = (modesIn * (1 - exit)).toFixed(3);
+        $("s8-modes").style.transform = `translate3d(0, ${lerp(32, 0, modesIn)}px, 0)`;
+      } else {
+        setScene("scene-8", 0);
+      }
+
+      // ============================================================
+      // BEAT 9 (21.2 - 24.8s): 1-Click Action + Dual-Screen Wipe
+      // ============================================================
+      if (t >= 21.05 && t <= 24.5) {
+        const enter = easeOutQuart(prog(t, 21.15, 21.75));
+        const exit = easeInOutCubic(prog(t, 24.00, 24.40));
+        setScene("scene-9", enter * (1 - exit));
+
+        const clickDip = t >= 23.55 && t <= 23.88 ? Math.sin(prog(t, 23.55, 23.88) * Math.PI) : 0;
+        $("s9-card").style.transform = `translate3d(0, ${lerp(48, 0, enter)}px, 0) scale(${lerp(0.92, 1.0, enter).toFixed(4)})`;
+        $("s9-btn").style.transform = `scale(${(1 - clickDip * 0.06).toFixed(4)})`;
+
+        if (t >= 22.35 && t <= 24.15) {
+          const cIn = easeOutCubic(prog(t, 22.35, 23.45));
+          const cOut = easeInOutCubic(prog(t, 23.90, 24.15));
+          cursorVis = cIn * (1 - cOut);
+          cursorX = lerp(840, 560, cIn);
+          cursorY = lerp(1340, 1020, cIn);
+          cursorScale = 1 - clickDip * 0.16;
+        }
+      } else {
+        setScene("scene-9", 0);
+      }
+
+      // Dual-Screen Graphic Wipe (23.9 - 25.0s)
+      if (t >= 23.90 && t <= 25.05) {
+        const wp = prog(t, 23.90, 25.05);
+        const wOp = Math.sin(wp * Math.PI);
+        const wScale = lerp(0.45, 7.5, easeInOutCubic(wp));
+        const wRot = lerp(-12, 18, wp);
+        wipe.style.opacity = (wOp * 0.95).toFixed(3);
+        wipe.style.transform = `scale(${wScale.toFixed(3)}) rotate(${wRot.toFixed(1)}deg)`;
+      }
+
+      // ============================================================
+      // BEAT 10 (24.8 - 28.5s): Brand Tagline Sequence
+      // ============================================================
+      if (t >= 24.75 && t <= 28.7) {
+        const enter = easeOutQuart(prog(t, 24.85, 25.25));
+        const exit = easeInOutCubic(prog(t, 28.10, 28.55));
+        setScene("scene-10", enter * (1 - exit));
+
+        const trailP = prog(t, 24.85, 26.2);
+        $("s10-trail").style.opacity = Math.sin(clamp(trailP) * Math.PI).toFixed(3);
+        $("s10-trail").style.transform = `scaleX(${lerp(0.2, 1.15, easeOutCubic(trailP)).toFixed(3)})`;
+
+        const w1 = easeOutQuart(prog(t, 25.10, 25.60));
+        const w2 = easeOutQuart(prog(t, 25.70, 26.20));
+        const w3 = easeOutQuart(prog(t, 26.30, 26.80));
+        const sub = easeOutCubic(prog(t, 26.75, 27.35));
+
+        $("s10-w1").style.opacity = w1.toFixed(3);
+        $("s10-w1").style.transform = `translate3d(0, ${lerp(24, 0, w1)}px, 0)`;
+        $("s10-w2").style.opacity = w2.toFixed(3);
+        $("s10-w2").style.transform = `translate3d(0, ${lerp(24, 0, w2)}px, 0)`;
+        $("s10-w3").style.opacity = w3.toFixed(3);
+        $("s10-w3").style.transform = `translate3d(0, ${lerp(24, 0, w3)}px, 0)`;
+        $("s10-sub").style.opacity = sub.toFixed(3);
+        $("s10-sub").style.transform = `translate3d(0, ${lerp(18, 0, sub)}px, 0)`;
+      } else {
+        setScene("scene-10", 0);
+      }
+
+      // ============================================================
+      // BEAT 11 (28.5 - 33.0s): Final Brand Lockup & URL
+      // ============================================================
+      if (t >= 28.4) {
+        const enter = easeOutQuart(prog(t, 28.50, 29.25));
+        const loopFade = 1 - easeInOutCubic(prog(t, 32.55, 33.0));
+        setScene("scene-11", enter * loopFade);
+
+        $("s11-brand").style.transform = `translate3d(0, ${lerp(30, 0, enter)}px, 0) scale(${lerp(0.92, 1.0, enter).toFixed(4)})`;
+
+        const subIn = easeOutCubic(prog(t, 28.90, 29.50));
+        $("s11-sub").style.opacity = subIn.toFixed(3);
+        $("s11-sub").style.transform = `translate3d(0, ${lerp(20, 0, subIn)}px, 0)`;
+
+        const badgesIn = easeOutCubic(prog(t, 29.25, 29.85));
+        $("s11-badges").style.opacity = badgesIn.toFixed(3);
+
+        const urlP = prog(t, 29.55, 30.85);
+        const chars = Math.round(easeOutCubic(urlP) * URL_TEXT.length);
+        $("s11-url").style.opacity = easeOutCubic(prog(t, 29.45, 29.80)).toFixed(3);
+        $("s11-url").textContent = URL_TEXT.slice(0, Math.max(1, chars));
+      } else {
+        setScene("scene-11", 0);
+      }
+
+      // Update Vector Cursor
+      cursor.style.opacity = cursorVis.toFixed(3);
+      cursor.style.transform = `translate3d(${cursorX.toFixed(1)}px, ${cursorY.toFixed(1)}px, 0) scale(${cursorScale.toFixed(3)})`;
+
+      // Update Preview HUD
+      if (!IS_RENDER) {
+        $("scrubber").value = t.toFixed(2);
+        $("hud-time").textContent = `${t.toFixed(2).padStart(5, "0")} / ${DURATION.toFixed(2)}`;
+        const activeBeat = BEATS.find((b) => t >= b[0] && t <= b[1]) || BEATS[BEATS.length - 1];
+        $("hud-beat").textContent = activeBeat[2];
+      }
+    }
+
+    // Fit stage cleanly in preview mode
+    function fitStage() {
+      if (IS_RENDER) return;
+      const stage = $("stage");
+      const padH = 96;
+      const padW = 40;
+      const scale = Math.min((window.innerWidth - padW) / 1080, (window.innerHeight - padH) / 1920, 1);
+      stage.style.transform = `scale(${scale.toFixed(4)})`;
+    }
+    window.addEventListener("resize", fitStage);
+    fitStage();
+
+    // Playback state & deterministic window.seek(seconds)
+    let currentTime = 0;
+    let isPlaying = !IS_RENDER && !REDUCED_MOTION;
+    let lastTs = null;
+
+    window.seek = function (seconds) {
+      isPlaying = false;
+      currentTime = clamp(Number(seconds) || 0, 0, DURATION);
+      renderFrame(currentTime);
+      if (!IS_RENDER) $("btn-play").textContent = "Play";
+      return currentTime;
+    };
+
+    function tick(ts) {
+      if (isPlaying) {
+        if (lastTs !== null) {
+          currentTime = (currentTime + (ts - lastTs) / 1000) % DURATION;
+        }
+        lastTs = ts;
+        renderFrame(currentTime);
+      } else {
+        lastTs = null;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    if (REDUCED_MOTION && !IS_RENDER) {
+      // Show crisp final hero lockup for reduced-motion users
+      currentTime = 31.2;
+      renderFrame(currentTime);
+      $("btn-play").textContent = "Play";
+    } else if (IS_RENDER) {
+      renderFrame(0);
+    } else {
+      renderFrame(0);
+      requestAnimationFrame(tick);
+    }
+
+    // HUD Controls
+    $("btn-play").addEventListener("click", () => {
+      isPlaying = !isPlaying;
+      $("btn-play").textContent = isPlaying ? "Pause" : "Play";
+      if (isPlaying) requestAnimationFrame(tick);
+    });
+    $("scrubber").addEventListener("input", (e) => {
+      isPlaying = false;
+      $("btn-play").textContent = "Play";
+      currentTime = parseFloat(e.target.value);
+      renderFrame(currentTime);
+    });
+    $("btn-safe").addEventListener("click", () => {
+      $("stage").classList.toggle("show-safe-zone");
+    });
+  </script>
+</body>
+</html>

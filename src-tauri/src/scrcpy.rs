@@ -452,7 +452,7 @@ impl ScrcpySessionManager {
             let Some(cur) = get_hwnd_rect(scrcpy_hwnd) else {
                 return;
             };
-            let new_w = (pointer_x - 2 - cur.left).max(220);
+            let new_w = (pointer_x - 6 - cur.left).max(220);
             let new_h = ((new_w as f64 / aspect).round() as i32).max(320);
             resize_hwnd(scrcpy_hwnd, new_w, new_h);
 
@@ -467,8 +467,8 @@ impl ScrcpySessionManager {
             if let Some(ref lbl) = grip_label {
                 if let Some(w) = app.get_webview_window(lbl) {
                     let _ = w.set_position(tauri::PhysicalPosition::new(
-                        cur.left + new_w + 2,
-                        cur.top + new_h - grip_h,
+                        cur.left + new_w - 3,
+                        cur.top + new_h - grip_h + 3,
                     ));
                 }
             }
@@ -1067,8 +1067,8 @@ fn setup_borderless_window_and_pill(
                 set_owner_hwnd(raw.0 as isize, scrcpy_hwnd);
             }
             let _ = g.set_position(tauri::PhysicalPosition::new(
-                rect.left + scrcpy_w + 2,
-                initial_top + scrcpy_h - grip_h,
+                rect.left + scrcpy_w - 3,
+                initial_top + scrcpy_h - grip_h + 3,
             ));
         }
 
@@ -1087,8 +1087,8 @@ fn setup_borderless_window_and_pill(
                 move_hwnd(scrcpy_hwnd, target_x, target_y);
                 if let Some(ref g) = grip_for_pill {
                     let _ = g.set_position(tauri::PhysicalPosition::new(
-                        target_x + live_w + 2,
-                        target_y + live_h - grip_h,
+                        target_x + live_w - 3,
+                        target_y + live_h - grip_h + 3,
                     ));
                 }
             }
