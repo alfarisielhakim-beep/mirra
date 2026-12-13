@@ -909,12 +909,11 @@ fn setup_borderless_window_and_pill(
             .as_ref()
             .and_then(|g| g.outer_size().ok())
             .unwrap_or(tauri::PhysicalSize::new(24, 24));
-        let grip_w = grip_size.width as i32;
         let grip_h = grip_size.height as i32;
         if let Some(ref g) = grip_win {
             let _ = g.set_position(tauri::PhysicalPosition::new(
-                rect.left + scrcpy_w - grip_w - 6,
-                initial_top + scrcpy_h - grip_h - 6,
+                rect.left + scrcpy_w + 6,
+                initial_top + scrcpy_h - grip_h,
             ));
         }
 
@@ -940,8 +939,8 @@ fn setup_borderless_window_and_pill(
                 if let Some(ref g) = grip_for_pill {
                     syncing_pill.store(true, std::sync::atomic::Ordering::Relaxed);
                     let _ = g.set_position(tauri::PhysicalPosition::new(
-                        target_x + live_w - grip_w - 6,
-                        target_y + live_h - grip_h - 6,
+                        target_x + live_w + 6,
+                        target_y + live_h - grip_h,
                     ));
                     syncing_pill.store(false, std::sync::atomic::Ordering::Relaxed);
                 }
@@ -959,7 +958,15 @@ fn setup_borderless_window_and_pill(
                     let Some(cur) = get_hwnd_rect(scrcpy_hwnd) else {
                         return;
                     };
-                    let new_w = ((pos.x + grip_w + 6) - cur.left).max(220);
+                    let cur_w = (cur.right - cur.left).max(220);
+                    let w_by_x = pos.x - 6 - cur.left;
+                    let w_by_y = ((pos.y + grip_h - cur.top) as f64 * aspect).round() as i32;
+                    let new_w = if (w_by_x - cur_w).abs() >= (w_by_y - cur_w).abs() {
+                        w_by_x
+                    } else {
+                        w_by_y
+                    }
+                    .max(220);
                     let new_h = ((new_w as f64 / aspect).round() as i32).max(320);
                     resize_hwnd(scrcpy_hwnd, new_w, new_h);
                     syncing_grip.store(true, std::sync::atomic::Ordering::Relaxed);
