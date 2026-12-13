@@ -36,6 +36,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     audioEnabled: true,
     stayAwake: true,
     alwaysOnTop: false,
+    borderless: true,
   },
   virtualDisplayPreset: "desktop",
   pinnedApps: [],

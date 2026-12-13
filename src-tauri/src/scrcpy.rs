@@ -68,6 +68,7 @@ impl ScrcpySessionManager {
                 .title(format!("Mirra - {device_name}"))
                 .inner_size(380.0, 760.0)
                 .resizable(true)
+                .decorations(!config.borderless)
                 .always_on_top(config.always_on_top)
                 .build()
             {
@@ -130,8 +131,11 @@ impl ScrcpySessionManager {
         if config.always_on_top {
             args.push("--always-on-top".to_string());
         }
+        if config.borderless {
+            args.push("--window-borderless".to_string());
+        }
 
-        self.spawn_and_track(app, scrcpy_path, &args, info)
+        self.spawn_and_track(app, scrcpy_path, &args, info, config.borderless)
     }
 
     pub fn start_app_window(
@@ -234,7 +238,7 @@ impl ScrcpySessionManager {
             args.push("--always-on-top".to_string());
         }
 
-        self.spawn_and_track(app, scrcpy_path, &args, info)
+        self.spawn_and_track(app, scrcpy_path, &args, info, false)
     }
 
     fn spawn_and_track(
@@ -243,6 +247,7 @@ impl ScrcpySessionManager {
         scrcpy_path: &str,
         args: &[String],
         info: AppSession,
+        rounded_corners: bool,
     ) -> Result<AppSession, String> {
         let child = hidden_command(scrcpy_path)
             .args(args)
@@ -250,6 +255,16 @@ impl ScrcpySessionManager {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| format!("Failed to start scrcpy ({scrcpy_path}): {e}"))?;
+
+        #[cfg(target_os = "windows")]
+        if rounded_corners {
+            let pid = child.id();
+            std::thread::spawn(move || {
+                apply_rounded_corners_for_pid(pid);
+            });
+        }
+        #[cfg(not(target_os = "windows"))]
+        let _ = rounded_corners;
 
         let session_id = info.id.clone();
         let label = info.label.clone();
@@ -587,5 +602,70 @@ fn read_launcher_png_from_apk(apk_path: &std::path::Path) -> Option<Vec<u8>> {
         Some(buf)
     } else {
         None
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn apply_rounded_corners_for_pid(target_pid: u32) {
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWCP_ROUND: u32 = 2;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn EnumWindows(lp_enum_func: extern "system" fn(isize, isize) -> i32, l_param: isize) -> i32;
+        fn GetWindowThreadProcessId(h_wnd: isize, lpdw_process_id: *mut u32) -> u32;
+        fn IsWindowVisible(h_wnd: isize) -> i32;
+    }
+
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: isize,
+            dw_attribute: u32,
+            pv_attribute: *const u32,
+            cb_attribute: u32,
+        ) -> i32;
+    }
+
+    struct SearchState {
+        target_pid: u32,
+        applied: bool,
+    }
+
+    extern "system" fn enum_cb(hwnd: isize, l_param: isize) -> i32 {
+        unsafe {
+            if IsWindowVisible(hwnd) == 0 {
+                return 1;
+            }
+            let mut pid: u32 = 0;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            let state = &mut *(l_param as *mut SearchState);
+            if pid == state.target_pid {
+                let pref = DWMWCP_ROUND;
+                let _ = DwmSetWindowAttribute(
+                    hwnd,
+                    DWMWA_WINDOW_CORNER_PREFERENCE,
+                    &pref,
+                    std::mem::size_of::<u32>() as u32,
+                );
+                state.applied = true;
+            }
+            1
+        }
+    }
+
+    // Poll briefly until scrcpy creates its visible SDL window.
+    for _ in 0..20 {
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        let mut state = SearchState {
+            target_pid,
+            applied: false,
+        };
+        unsafe {
+            EnumWindows(enum_cb, &mut state as *mut SearchState as isize);
+        }
+        if state.applied {
+            break;
+        }
     }
 }

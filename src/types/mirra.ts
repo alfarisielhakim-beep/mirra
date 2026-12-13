@@ -23,6 +23,7 @@ export interface MirrorConfig {
   audioEnabled: boolean;
   stayAwake: boolean;
   alwaysOnTop: boolean;
+  borderless: boolean;
 }
 
 export type VirtualDisplayPreset = "phone" | "tablet" | "desktop";

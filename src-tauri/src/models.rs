@@ -31,6 +31,10 @@ pub enum QualityPreset {
     Custom,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MirrorConfig {
@@ -42,6 +46,8 @@ pub struct MirrorConfig {
     pub audio_enabled: bool,
     pub stay_awake: bool,
     pub always_on_top: bool,
+    #[serde(default = "default_true")]
+    pub borderless: bool,
 }
 
 impl Default for MirrorConfig {
@@ -55,6 +61,7 @@ impl Default for MirrorConfig {
             audio_enabled: true,
             stay_awake: true,
             always_on_top: false,
+            borderless: true,
         }
     }
 }

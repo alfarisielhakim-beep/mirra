@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import {
   AlertCircle,
+  AppWindow,
   CheckCircle2,
   FileUp,
   FolderOpen,
@@ -330,7 +331,16 @@ export function MirrorPanel({
       </div>
 
       {/* QoL Toggles */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <ToggleCard
+          icon={<AppWindow className="w-4 h-4" />}
+          label="Borderless"
+          hint="Hide title bar"
+          active={config.borderless}
+          onClick={() =>
+            onChangeConfig({ ...config, borderless: !config.borderless })
+          }
+        />
         <ToggleCard
           icon={<MonitorOff className="w-4 h-4" />}
           label="Turn Screen Off"

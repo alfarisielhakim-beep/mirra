@@ -44,8 +44,11 @@ export function DemoWindow({
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#0b0d12] text-zinc-100 select-none overflow-hidden">
-      {/* Android Status Bar */}
-      <div className="h-7 px-4 flex items-center justify-between text-[11px] font-medium text-zinc-300 bg-black/40 shrink-0">
+      {/* Android Status Bar (also acts as drag region when borderless) */}
+      <div
+        data-tauri-drag-region
+        className="h-7 px-4 flex items-center justify-between text-[11px] font-medium text-zinc-300 bg-black/40 shrink-0 cursor-grab active:cursor-grabbing"
+      >
         <span>14:38</span>
         <div className="flex items-center gap-2">
           <span className="px-1.5 py-0.5 rounded text-[9px] bg-amber-500/15 text-amber-400 border border-amber-500/25">
