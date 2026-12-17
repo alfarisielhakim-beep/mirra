@@ -7,6 +7,8 @@ use std::os::windows::process::CommandExt;
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
+#[cfg(windows)]
+const ABOVE_NORMAL_PRIORITY_CLASS: u32 = 0x00008000;
 
 pub fn hidden_command(program: &str) -> Command {
     let mut cmd = Command::new(program);
@@ -17,7 +19,16 @@ pub fn hidden_command(program: &str) -> Command {
     cmd
 }
 
-fn run_adb_stdout(adb_path: &str, args: &[&str]) -> Result<String, String> {
+pub fn hidden_command_priority(program: &str) -> Command {
+    let mut cmd = Command::new(program);
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW | ABOVE_NORMAL_PRIORITY_CLASS);
+    }
+    cmd
+}
+
+pub fn run_adb_stdout(adb_path: &str, args: &[&str]) -> Result<String, String> {
     let output = hidden_command(adb_path)
         .args(args)
         .output()
@@ -32,19 +43,34 @@ fn run_adb_stdout(adb_path: &str, args: &[&str]) -> Result<String, String> {
     }
 }
 
-fn get_prop(adb_path: &str, serial: &str, prop: &str) -> String {
-    run_adb_stdout(adb_path, &["-s", serial, "shell", "getprop", prop]).unwrap_or_default()
+struct BatchedDeviceProps {
+    manufacturer: String,
+    model: String,
+    android_version: String,
+    battery_level: Option<u8>,
+    is_charging: bool,
+    ip_address: Option<String>,
 }
 
-fn get_battery_info(adb_path: &str, serial: &str) -> (Option<u8>, bool) {
-    let Ok(out) = run_adb_stdout(adb_path, &["-s", serial, "shell", "dumpsys", "battery"]) else {
-        return (None, false);
-    };
+fn parse_ip_route(section: &str) -> Option<String> {
+    for line in section.lines() {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        if let Some(pos) = parts.iter().position(|&p| p == "src") {
+            if let Some(ip) = parts.get(pos + 1) {
+                if !ip.starts_with("127.") {
+                    return Some((*ip).to_string());
+                }
+            }
+        }
+    }
+    None
+}
 
+fn parse_battery_section(section: &str) -> (Option<u8>, bool) {
     let mut level: Option<u8> = None;
     let mut charging = false;
 
-    for line in out.lines() {
+    for line in section.lines() {
         let trimmed = line.trim();
         if let Some(val) = trimmed.strip_prefix("level:") {
             if let Ok(parsed) = val.trim().parse::<u8>() {
@@ -61,14 +87,165 @@ fn get_battery_info(adb_path: &str, serial: &str) -> (Option<u8>, bool) {
     (level, charging)
 }
 
+fn fetch_batched_device_props(
+    adb_path: &str,
+    serial: &str,
+    need_ip: bool,
+) -> BatchedDeviceProps {
+    let script = if need_ip {
+        "getprop ro.product.manufacturer; echo __SEP__; getprop ro.product.model; echo __SEP__; getprop ro.build.version.release; echo __SEP__; dumpsys battery; echo __SEP__; ip route"
+    } else {
+        "getprop ro.product.manufacturer; echo __SEP__; getprop ro.product.model; echo __SEP__; getprop ro.build.version.release; echo __SEP__; dumpsys battery"
+    };
+
+    let Ok(raw) = run_adb_stdout(adb_path, &["-s", serial, "shell", script]) else {
+        return BatchedDeviceProps {
+            manufacturer: String::new(),
+            model: String::new(),
+            android_version: String::new(),
+            battery_level: None,
+            is_charging: false,
+            ip_address: None,
+        };
+    };
+
+    let sections: Vec<&str> = raw.split("__SEP__").collect();
+    let manufacturer = sections.first().map(|s| s.trim()).unwrap_or("").to_string();
+    let model = sections.get(1).map(|s| s.trim()).unwrap_or("").to_string();
+    let android_version = sections.get(2).map(|s| s.trim()).unwrap_or("").to_string();
+    let (battery_level, is_charging) = sections
+        .get(3)
+        .map(|s| parse_battery_section(s))
+        .unwrap_or((None, false));
+    let ip_address = if need_ip {
+        sections.get(4).and_then(|s| parse_ip_route(s))
+    } else {
+        None
+    };
+
+    BatchedDeviceProps {
+        manufacturer,
+        model,
+        android_version,
+        battery_level,
+        is_charging,
+        ip_address,
+    }
+}
+
 pub fn get_device_wifi_ip(adb_path: &str, serial: &str) -> Option<String> {
     let out = run_adb_stdout(adb_path, &["-s", serial, "shell", "ip", "route"]).ok()?;
-    for line in out.lines() {
-        let parts: Vec<&str> = line.split_whitespace().collect();
-        if let Some(pos) = parts.iter().position(|&p| p == "src") {
-            if let Some(ip) = parts.get(pos + 1) {
-                if !ip.starts_with("127.") {
-                    return Some((*ip).to_string());
+    parse_ip_route(&out)
+}
+
+/// Look up an Android virtual display ID created by `scrcpy --vd-name=<vd_name>`.
+pub fn find_virtual_display_id(adb_path: &str, serial: &str, vd_name: &str) -> Option<u32> {
+    let out = run_adb_stdout(adb_path, &["-s", serial, "shell", "dumpsys", "display"]).ok()?;
+    parse_virtual_display_id(&out, vd_name)
+}
+
+pub fn parse_virtual_display_id(dumpsys: &str, vd_name: &str) -> Option<u32> {
+    let mut current_id: Option<u32> = None;
+    for line in dumpsys.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("mDisplayId=") {
+            current_id = rest
+                .split(|c: char| !c.is_ascii_digit())
+                .next()
+                .and_then(|n| n.parse::<u32>().ok());
+        } else if let Some(idx) = trimmed.find("displayId=") {
+            let rest = &trimmed[idx + "displayId=".len()..];
+            if let Some(id) = rest
+                .split(|c: char| !c.is_ascii_digit())
+                .next()
+                .and_then(|n| n.parse::<u32>().ok())
+            {
+                current_id = Some(id);
+            }
+        }
+
+        if trimmed.contains(vd_name) {
+            if let Some(id) = current_id {
+                if id > 0 {
+                    return Some(id);
+                }
+            }
+            if let Some(idx) = trimmed.find("displayId=") {
+                let rest = &trimmed[idx + "displayId=".len()..];
+                if let Some(id) = rest
+                    .split(|c: char| !c.is_ascii_digit())
+                    .next()
+                    .and_then(|n| n.parse::<u32>().ok())
+                {
+                    if id > 0 {
+                        return Some(id);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Query physical or virtual display dimensions (`width x height`).
+pub fn get_display_dimensions(adb_path: &str, serial: &str, display_id: u32) -> (u32, u32) {
+    if display_id == 0 {
+        if let Ok(out) = run_adb_stdout(adb_path, &["-s", serial, "shell", "wm", "size"]) {
+            if let Some(dims) = parse_wm_size(&out) {
+                return dims;
+            }
+        }
+    }
+    if let Ok(out) = run_adb_stdout(adb_path, &["-s", serial, "shell", "dumpsys", "display"]) {
+        if let Some(dims) = parse_display_dims_from_dumpsys(&out, display_id) {
+            return dims;
+        }
+    }
+    (1280, 720)
+}
+
+fn parse_wm_size(output: &str) -> Option<(u32, u32)> {
+    let mut chosen: Option<(u32, u32)> = None;
+    for line in output.lines() {
+        let trimmed = line.trim();
+        if let Some(colon) = trimmed.rfind(':') {
+            let size_part = trimmed[colon + 1..].trim();
+            let mut parts = size_part.split('x');
+            if let (Some(w), Some(h)) = (parts.next(), parts.next()) {
+                if let (Ok(w), Ok(h)) = (w.trim().parse::<u32>(), h.trim().parse::<u32>()) {
+                    if w > 0 && h > 0 {
+                        chosen = Some((w, h));
+                    }
+                }
+            }
+        }
+    }
+    chosen
+}
+
+fn parse_display_dims_from_dumpsys(dumpsys: &str, target_id: u32) -> Option<(u32, u32)> {
+    let mut in_target = false;
+    for line in dumpsys.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("mDisplayId=") {
+            let parsed = rest
+                .split(|c: char| !c.is_ascii_digit())
+                .next()
+                .and_then(|n| n.parse::<u32>().ok());
+            in_target = parsed == Some(target_id);
+        }
+        if in_target {
+            if let Some(idx) = trimmed.find("real ") {
+                let rest = &trimmed[idx + 5..];
+                let tokens: Vec<&str> = rest.split_whitespace().collect();
+                if tokens.len() >= 3 && tokens[1] == "x" {
+                    let w = tokens[0].trim_end_matches(',').parse::<u32>().ok();
+                    let h = tokens[2].trim_end_matches(',').parse::<u32>().ok();
+                    if let (Some(w), Some(h)) = (w, h) {
+                        if w > 0 && h > 0 {
+                            return Some((w, h));
+                        }
+                    }
                 }
             }
         }
@@ -146,18 +323,15 @@ pub fn poll_devices(adb_path: &str, mock_mode: bool) -> Result<Vec<DeviceInfo>, 
         }
 
         if state == "device" {
-            let manufacturer = get_prop(adb_path, &serial, "ro.product.manufacturer");
-            let model_prop = get_prop(adb_path, &serial, "ro.product.model");
-            let android_version = get_prop(adb_path, &serial, "ro.build.version.release");
-            let (battery_level, is_charging) = get_battery_info(adb_path, &serial);
+            let batched = fetch_batched_device_props(adb_path, &serial, !is_wifi);
             let ip_address = if is_wifi {
                 serial.split(':').next().map(|s| s.to_string())
             } else {
-                get_device_wifi_ip(adb_path, &serial)
+                batched.ip_address
             };
 
-            let model = if !model_prop.is_empty() {
-                model_prop
+            let model = if !batched.model.is_empty() {
+                batched.model
             } else if !model_hint.is_empty() {
                 model_hint
             } else {
@@ -169,10 +343,10 @@ pub fn poll_devices(adb_path: &str, mock_mode: bool) -> Result<Vec<DeviceInfo>, 
                 state,
                 transport,
                 model,
-                manufacturer,
-                android_version,
-                battery_level,
-                is_charging,
+                manufacturer: batched.manufacturer,
+                android_version: batched.android_version,
+                battery_level: batched.battery_level,
+                is_charging: batched.is_charging,
                 ip_address,
             });
         } else {

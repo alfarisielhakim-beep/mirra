@@ -1,13 +1,15 @@
 mod adb;
 mod config;
+mod game_input;
 mod models;
 mod network;
 mod scrcpy;
 mod tray;
 
+use crate::game_input::GameInputManager;
 use crate::models::{
     AndroidAppInfo, AppSession, AppSettings, BinaryStatus, DeviceInfo, DeviceTransport,
-    MirrorConfig, TransferResult, VirtualDisplayPreset,
+    GameInputStatus, KeyBinding, MirrorConfig, TransferResult, VirtualDisplayPreset,
 };
 use crate::network::{QrPairingManager, QrPairingSession};
 use crate::scrcpy::ScrcpySessionManager;
@@ -20,6 +22,7 @@ pub struct AppState {
     pub sessions: ScrcpySessionManager,
     pub latest_devices: Arc<Mutex<Vec<DeviceInfo>>>,
     pub qr_pairing: QrPairingManager,
+    pub game_input: GameInputManager,
 }
 
 #[tauri::command]
@@ -110,6 +113,7 @@ async fn start_app_window(
     mirror_config: MirrorConfig,
     single_dex_window: bool,
     clean_dex_display: bool,
+    app_compat_mode: bool,
     is_mock: bool,
 ) -> Result<AppSession, String> {
     let custom_dir = state.settings.lock().unwrap().custom_scrcpy_dir.clone();
@@ -124,6 +128,7 @@ async fn start_app_window(
         &mirror_config,
         single_dex_window,
         clean_dex_display,
+        app_compat_mode,
         is_mock,
     )
 }
@@ -148,7 +153,111 @@ fn resize_mirror_session(
 
 #[tauri::command]
 fn stop_all_sessions(app: AppHandle, state: State<'_, AppState>) {
+    state.game_input.stop();
     state.sessions.stop_all(Some(&app));
+}
+
+#[tauri::command]
+async fn start_game_input(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    device_serial: String,
+    bindings: Vec<KeyBinding>,
+    is_mock: bool,
+) -> Result<GameInputStatus, String> {
+    let custom_dir = state.settings.lock().unwrap().custom_scrcpy_dir.clone();
+    let (adb_path, scrcpy_path, _) = config::resolve_binaries(&app, custom_dir.as_deref());
+    let target = state.sessions.latest_target_for_device(&device_serial);
+    let vd_name = target.as_ref().and_then(|t| t.vd_name.clone());
+    let scrcpy_pid = target.as_ref().and_then(|t| t.scrcpy_pid);
+    let game_input = state.game_input.clone();
+
+    let status = tokio::task::spawn_blocking(move || {
+        game_input.start(
+            &adb_path,
+            &scrcpy_path,
+            &device_serial,
+            vd_name.as_deref(),
+            scrcpy_pid,
+            bindings,
+            is_mock,
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    let _ = app.emit("game-input-status", &status);
+    Ok(status)
+}
+
+#[tauri::command]
+fn stop_game_input(app: AppHandle, state: State<'_, AppState>) -> GameInputStatus {
+    state.game_input.stop();
+    let status = state.game_input.status();
+    let _ = app.emit("game-input-status", &status);
+    status
+}
+
+#[tauri::command]
+fn get_game_input_status(state: State<'_, AppState>) -> GameInputStatus {
+    state.game_input.status()
+}
+
+#[tauri::command]
+fn open_keymap_overlay(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    device_serial: String,
+) -> Result<(), String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, state, device_serial);
+        return Err("Live keymap overlay is currently supported on Windows.".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let target = state
+            .sessions
+            .latest_target_for_device(&device_serial)
+            .ok_or_else(|| {
+                "Open a Mirror or DeX window first to use Live Overlay.".to_string()
+            })?;
+        let live_hwnd = target
+            .scrcpy_pid
+            .map(scrcpy::find_live_scrcpy_hwnd_by_pid)
+            .filter(|&h| h != 0)
+            .or(target.scrcpy_hwnd)
+            .ok_or_else(|| {
+                "Mirror window is still starting. Wait a moment and try again.".to_string()
+            })?;
+        let (x, y, w, h) = scrcpy::get_hwnd_client_screen_rect(live_hwnd)
+            .ok_or_else(|| "Could not locate Mirror window bounds.".to_string())?;
+
+        if let Some(existing) = app.get_webview_window("keymap-overlay") {
+            let _ = existing.close();
+        }
+
+        let win = tauri::WebviewWindowBuilder::new(
+            &app,
+            "keymap-overlay",
+            tauri::WebviewUrl::App("index.html?keymapOverlay=1".into()),
+        )
+        .title("Mirra Keymap Overlay")
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .skip_taskbar(true)
+        .resizable(false)
+        .always_on_top(true)
+        .build()
+        .map_err(|e| format!("Failed to open keymap overlay: {e}"))?;
+
+        let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+        let _ = win.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
+        let _ = win.set_focus();
+        Ok(())
+    }
 }
 
 #[tauri::command]
@@ -345,6 +454,7 @@ pub fn run() {
                 sessions: ScrcpySessionManager::default(),
                 latest_devices: Arc::new(Mutex::new(Vec::new())),
                 qr_pairing: QrPairingManager::default(),
+                game_input: GameInputManager::default(),
             });
             tray::setup_tray(app.handle())?;
             spawn_device_poller(app.handle().clone());
@@ -384,6 +494,10 @@ pub fn run() {
             disconnect_wireless_device,
             start_qr_pairing,
             cancel_qr_pairing,
+            start_game_input,
+            stop_game_input,
+            get_game_input_status,
+            open_keymap_overlay,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Mirra");
@@ -391,6 +505,7 @@ pub fn run() {
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
             let state = app_handle.state::<AppState>();
+            state.game_input.stop();
             state.sessions.stop_all(None);
         }
     });

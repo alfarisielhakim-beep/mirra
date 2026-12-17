@@ -12,8 +12,12 @@ import type {
   AppSettings,
   BinaryStatus,
   DeviceInfo,
+  GameInputStatus,
+  KeyBinding,
+  KeymapConfig,
   MirrorConfig,
 } from "./types/mirra";
+import { normalizeKeymapConfig } from "./lib/keymap";
 import { Sidebar } from "./components/Sidebar";
 import { MirrorPanel } from "./components/MirrorPanel";
 import { AppDrawer } from "./components/AppDrawer";
@@ -39,13 +43,16 @@ const DEFAULT_SETTINGS: AppSettings = {
     borderless: true,
     gamingInput: false,
     videoCodec: "h264",
-    audioCodec: "aac",
+    audioCodec: "opus",
+    audioBitRate: 192,
+    keymap: normalizeKeymapConfig(),
   },
   virtualDisplayPreset: "desktop",
   pinnedApps: [],
   minimizeToTray: true,
   singleDexWindow: true,
   cleanDexDisplay: true,
+  appCompatMode: false,
 };
 
 export function App() {
@@ -53,6 +60,7 @@ export function App() {
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
   const [selectedSerial, setSelectedSerial] = useState<string | null>(null);
   const [sessions, setSessions] = useState<AppSession[]>([]);
+  const [gameInputStatus, setGameInputStatus] = useState<GameInputStatus | null>(null);
   const [binaryStatus, setBinaryStatus] = useState<BinaryStatus | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("mirror");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -75,11 +83,13 @@ export function App() {
     api.getBinaryStatus().then(setBinaryStatus).catch(() => {});
     api.refreshDevices().then(setDevices).catch(() => {});
     api.getSessions().then(setSessions).catch(() => {});
+    api.getGameInputStatus().then(setGameInputStatus).catch(() => {});
 
     const unsubs: Array<() => void> = [];
     events.onDevicesUpdated((list) => setDevices(list)).then((u) => unsubs.push(u));
     events.onSessionsUpdated((list) => setSessions(list)).then((u) => unsubs.push(u));
     events.onSettingsUpdated((s) => setSettings(s)).then((u) => unsubs.push(u));
+    events.onGameInputStatus((st) => setGameInputStatus(st)).then((u) => unsubs.push(u));
     events
       .onAutoHandoff((target) => showToast(`Auto-switched to Wi-Fi: ${target}`))
       .then((u) => unsubs.push(u));
@@ -121,6 +131,34 @@ export function App() {
 
   const handleChangeMirrorConfig = (mirrorDefaults: MirrorConfig) => {
     handleUpdateSettings({ ...settings, mirrorDefaults });
+  };
+
+  const handleChangeKeymap = (keymap: KeymapConfig) => {
+    handleChangeMirrorConfig({ ...settings.mirrorDefaults, keymap });
+  };
+
+  const handleStartMapper = async (bindings: KeyBinding[]) => {
+    if (!selectedDevice) return;
+    try {
+      const st = await api.startGameInput({
+        deviceSerial: selectedDevice.serial,
+        bindings,
+        isMock: selectedDevice.transport === "mock",
+      });
+      setGameInputStatus(st);
+      showToast(`Game Key Mapper active (Display #${st.displayId})`);
+    } catch (e) {
+      showToast(String(e));
+    }
+  };
+
+  const handleStopMapper = async () => {
+    try {
+      const st = await api.stopGameInput();
+      setGameInputStatus(st);
+    } catch (e) {
+      showToast(String(e));
+    }
   };
 
   const handleRefresh = async () => {
@@ -251,6 +289,9 @@ export function App() {
                 }
                 onSwitchToWifi={handleSwitchWifi}
                 isSwitchingWifi={isSwitchingWifi}
+                gameInputStatus={gameInputStatus}
+                onStartMapper={handleStartMapper}
+                onStopMapper={handleStopMapper}
               />
             )}
 
@@ -284,6 +325,17 @@ export function App() {
                     cleanDexDisplay: !settings.cleanDexDisplay,
                   })
                 }
+                appCompatMode={settings.appCompatMode}
+                onToggleAppCompatMode={() =>
+                  handleUpdateSettings({
+                    ...settings,
+                    appCompatMode: !settings.appCompatMode,
+                  })
+                }
+                gameInputStatus={gameInputStatus}
+                onChangeKeymap={handleChangeKeymap}
+                onStartMapper={handleStartMapper}
+                onStopMapper={handleStopMapper}
                 onError={showToast}
               />
             )}

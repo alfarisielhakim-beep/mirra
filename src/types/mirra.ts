@@ -14,6 +14,37 @@ export interface DeviceInfo {
 
 export type QualityPreset = "performance" | "balanced" | "ultra" | "custom";
 
+export type KeyBindingKind = "tap" | "hold" | "stick";
+export type StickDirection = "up" | "down" | "left" | "right";
+
+export interface KeyBinding {
+  id: string;
+  key: string;
+  label: string;
+  kind: KeyBindingKind;
+  x: number;
+  y: number;
+  group?: string;
+  direction?: StickDirection;
+  radius: number;
+}
+
+export interface KeymapConfig {
+  enabled: boolean;
+  presetId: string;
+  bindings: KeyBinding[];
+}
+
+export interface GameInputStatus {
+  active: boolean;
+  deviceSerial: string | null;
+  displayId: number;
+  width: number;
+  height: number;
+  bindingCount: number;
+  error: string | null;
+}
+
 export interface MirrorConfig {
   preset: QualityPreset;
   maxSize: number;
@@ -27,6 +58,8 @@ export interface MirrorConfig {
   gamingInput: boolean;
   videoCodec: "h264" | "h265";
   audioCodec: "aac" | "opus";
+  audioBitRate: number;
+  keymap: KeymapConfig;
 }
 
 export type VirtualDisplayPreset = "phone" | "tablet" | "desktop";
@@ -53,6 +86,7 @@ export interface AppSettings {
   minimizeToTray: boolean;
   singleDexWindow: boolean;
   cleanDexDisplay: boolean;
+  appCompatMode: boolean;
 }
 
 export interface TransferResult {

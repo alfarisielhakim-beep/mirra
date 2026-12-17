@@ -40,7 +40,82 @@ fn default_video_codec() -> String {
 }
 
 fn default_audio_codec() -> String {
-    "aac".to_string()
+    "opus".to_string()
+}
+
+fn default_audio_bitrate() -> u32 {
+    192
+}
+
+fn default_stick_radius() -> f64 {
+    0.16
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum KeyBindingKind {
+    Tap,
+    Hold,
+    Stick,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum StickDirection {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyBinding {
+    pub id: String,
+    pub key: String,
+    pub label: String,
+    pub kind: KeyBindingKind,
+    pub x: f64,
+    pub y: f64,
+    #[serde(default)]
+    pub group: Option<String>,
+    #[serde(default)]
+    pub direction: Option<StickDirection>,
+    #[serde(default = "default_stick_radius")]
+    pub radius: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeymapConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub preset_id: String,
+    #[serde(default)]
+    pub bindings: Vec<KeyBinding>,
+}
+
+impl Default for KeymapConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            preset_id: "moba".to_string(),
+            bindings: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameInputStatus {
+    pub active: bool,
+    pub device_serial: Option<String>,
+    pub display_id: u32,
+    pub width: u32,
+    pub height: u32,
+    pub binding_count: usize,
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -62,6 +137,10 @@ pub struct MirrorConfig {
     pub video_codec: String,
     #[serde(default = "default_audio_codec")]
     pub audio_codec: String,
+    #[serde(default = "default_audio_bitrate")]
+    pub audio_bit_rate: u32,
+    #[serde(default)]
+    pub keymap: KeymapConfig,
 }
 
 impl Default for MirrorConfig {
@@ -79,6 +158,8 @@ impl Default for MirrorConfig {
             gaming_input: false,
             video_codec: default_video_codec(),
             audio_codec: default_audio_codec(),
+            audio_bit_rate: default_audio_bitrate(),
+            keymap: KeymapConfig::default(),
         }
     }
 }
@@ -125,6 +206,8 @@ pub struct AppSettings {
     pub single_dex_window: bool,
     #[serde(default = "default_true")]
     pub clean_dex_display: bool,
+    #[serde(default)]
+    pub app_compat_mode: bool,
 }
 
 impl Default for AppSettings {
@@ -140,6 +223,7 @@ impl Default for AppSettings {
             minimize_to_tray: true,
             single_dex_window: true,
             clean_dex_display: true,
+            app_compat_mode: false,
         }
     }
 }

@@ -13,13 +13,18 @@ import {
   RefreshCw,
   Search,
   Send,
+  ShieldCheck,
   Smartphone,
   Tablet,
 } from "lucide-react";
 import { api } from "../lib/tauri";
+import { KeymapEditor } from "./KeymapEditor";
 import type {
   AndroidAppInfo,
   DeviceInfo,
+  GameInputStatus,
+  KeyBinding,
+  KeymapConfig,
   MirrorConfig,
   VirtualDisplayPreset,
 } from "../types/mirra";
@@ -35,6 +40,12 @@ interface AppDrawerProps {
   onToggleSingleDexWindow: () => void;
   cleanDexDisplay: boolean;
   onToggleCleanDexDisplay: () => void;
+  appCompatMode: boolean;
+  onToggleAppCompatMode: () => void;
+  gameInputStatus: GameInputStatus | null;
+  onChangeKeymap: (keymap: KeymapConfig) => void;
+  onStartMapper: (bindings: KeyBinding[]) => Promise<void>;
+  onStopMapper: () => Promise<void>;
   onError: (msg: string) => void;
 }
 
@@ -92,6 +103,12 @@ export function AppDrawer({
   onToggleSingleDexWindow,
   cleanDexDisplay,
   onToggleCleanDexDisplay,
+  appCompatMode,
+  onToggleAppCompatMode,
+  gameInputStatus,
+  onChangeKeymap,
+  onStartMapper,
+  onStopMapper,
   onError,
 }: AppDrawerProps) {
   const [appsByDevice, setAppsByDevice] = useState<
@@ -208,6 +225,7 @@ export function AppDrawer({
         mirrorConfig,
         singleDexWindow,
         cleanDexDisplay,
+        appCompatMode,
         isMock: device.transport === "mock",
       });
     } catch (e) {
@@ -319,6 +337,21 @@ export function AppDrawer({
           Clean Display
         </button>
 
+        <button
+          type="button"
+          onClick={onToggleAppCompatMode}
+          aria-pressed={appCompatMode}
+          title="Launch apps on main display to avoid virtual display video decoder errors (e.g. YouTube)"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-medium border transition-colors cursor-pointer ${
+            appCompatMode
+              ? "bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300"
+              : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400"
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+          Compat Mode
+        </button>
+
         <div className="inline-flex items-center gap-1.5">
           <button
             type="button"
@@ -350,6 +383,15 @@ export function AppDrawer({
           </button>
         </div>
       </div>
+
+      <KeymapEditor
+        device={device}
+        keymap={mirrorConfig.keymap}
+        status={gameInputStatus}
+        onChangeKeymap={onChangeKeymap}
+        onStartMapper={onStartMapper}
+        onStopMapper={onStopMapper}
+      />
 
       {loadError ? (
         <div className="p-5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-600 dark:text-rose-400 flex items-center justify-between gap-3">

@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { FlaskConical, FolderOpen, Moon, Sun, Terminal, Wifi } from "lucide-react";
+import {
+  FlaskConical,
+  FolderOpen,
+  Moon,
+  ShieldCheck,
+  Sun,
+  Terminal,
+  Wifi,
+} from "lucide-react";
 import type { AppSettings, BinaryStatus } from "../types/mirra";
 
 interface SettingsPanelProps {
@@ -17,7 +25,9 @@ export function SettingsPanel({
     settings.customScrcpyDir ?? ""
   );
 
-  const toggle = (key: "mockMode" | "autoHandoffWifi" | "minimizeToTray") => {
+  const toggle = (
+    key: "mockMode" | "autoHandoffWifi" | "minimizeToTray" | "appCompatMode"
+  ) => {
     onUpdateSettings({
       ...settings,
       [key]: !settings[key],
@@ -86,6 +96,13 @@ export function SettingsPanel({
           checked={settings.minimizeToTray}
           onToggle={() => toggle("minimizeToTray")}
         />
+        <SettingRow
+          icon={<ShieldCheck className="w-4 h-4 text-amber-500" />}
+          title="App Compatibility Mode (Main Display)"
+          description="Launch DeX apps on the phone's main display instead of a virtual display to prevent video decoder errors in apps like YouTube."
+          checked={settings.appCompatMode}
+          onToggle={() => toggle("appCompatMode")}
+        />
       </section>
 
       {/* Binary Engine */}
@@ -133,6 +150,16 @@ export function SettingsPanel({
             Active: {binaryStatus.scrcpyPath}
           </p>
         )}
+      </section>
+
+      {/* Known Android OS Limitations */}
+      <section className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800">
+        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+          <strong className="text-zinc-700 dark:text-zinc-300">Note:</strong>{" "}
+          Protected screens (such as WhatsApp view-once photos or banking apps
+          using Android <code className="font-mono">FLAG_SECURE</code>) appear
+          black by OS design and cannot be captured without root.
+        </p>
       </section>
     </div>
   );

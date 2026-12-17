@@ -6,6 +6,8 @@ import type {
   AppSettings,
   BinaryStatus,
   DeviceInfo,
+  GameInputStatus,
+  KeyBinding,
   MirrorConfig,
   QrPairingSession,
   QrPairingStatus,
@@ -34,6 +36,7 @@ export const api = {
     mirrorConfig: MirrorConfig;
     singleDexWindow: boolean;
     cleanDexDisplay: boolean;
+    appCompatMode: boolean;
     isMock: boolean;
   }) => invoke<AppSession>("start_app_window", params),
   stopSession: (sessionId: string) =>
@@ -64,6 +67,15 @@ export const api = {
     invoke<string>("disconnect_wireless_device", params),
   startQrPairing: () => invoke<QrPairingSession>("start_qr_pairing"),
   cancelQrPairing: () => invoke<void>("cancel_qr_pairing"),
+  startGameInput: (params: {
+    deviceSerial: string;
+    bindings: KeyBinding[];
+    isMock: boolean;
+  }) => invoke<GameInputStatus>("start_game_input", params),
+  stopGameInput: () => invoke<GameInputStatus>("stop_game_input"),
+  getGameInputStatus: () => invoke<GameInputStatus>("get_game_input_status"),
+  openKeymapOverlay: (deviceSerial: string) =>
+    invoke<void>("open_keymap_overlay", { deviceSerial }),
 };
 
 export const events = {
@@ -81,4 +93,8 @@ export const events = {
     listen<QrPairingStatus>("qr-pairing-status", (e) => cb(e.payload)),
   onSessionError: (cb: (message: string) => void): Promise<UnlistenFn> =>
     listen<string>("session-error", (e) => cb(e.payload)),
+  onGameInputStatus: (
+    cb: (status: GameInputStatus) => void
+  ): Promise<UnlistenFn> =>
+    listen<GameInputStatus>("game-input-status", (e) => cb(e.payload)),
 };

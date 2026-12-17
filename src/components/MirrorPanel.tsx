@@ -18,8 +18,12 @@ import {
   Wifi,
 } from "lucide-react";
 import { api } from "../lib/tauri";
+import { KeymapEditor } from "./KeymapEditor";
 import type {
   DeviceInfo,
+  GameInputStatus,
+  KeyBinding,
+  KeymapConfig,
   MirrorConfig,
   QualityPreset,
   TransferResult,
@@ -34,6 +38,9 @@ interface MirrorPanelProps {
   onTransferFile: (path: string) => Promise<TransferResult>;
   onSwitchToWifi: () => void;
   isSwitchingWifi: boolean;
+  gameInputStatus: GameInputStatus | null;
+  onStartMapper: (bindings: KeyBinding[]) => Promise<void>;
+  onStopMapper: () => Promise<void>;
 }
 
 const PRESETS: Record<
@@ -72,6 +79,9 @@ export function MirrorPanel({
   onTransferFile,
   onSwitchToWifi,
   isSwitchingWifi,
+  gameInputStatus,
+  onStartMapper,
+  onStopMapper,
 }: MirrorPanelProps) {
   const [isDragHover, setIsDragHover] = useState(false);
   const [transferBusy, setTransferBusy] = useState(false);
@@ -329,8 +339,8 @@ export function MirrorPanel({
             </div>
           </div>
         )}
-        {/* Codec Selectors */}
-        <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Codec & Audio Bitrate Selectors */}
+        <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               Video Codec
@@ -360,8 +370,8 @@ export function MirrorPanel({
             <div className="inline-flex rounded-lg p-0.5 bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
               {(
                 [
-                  { id: "aac", label: "AAC" },
                   { id: "opus", label: "Opus" },
+                  { id: "aac", label: "AAC" },
                 ] as const
               ).map((item) => (
                 <button
@@ -378,6 +388,27 @@ export function MirrorPanel({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+              Audio {config.audioBitRate ?? 192}k
+            </label>
+            <input
+              type="range"
+              min={64}
+              max={320}
+              step={32}
+              disabled={!config.audioEnabled}
+              value={config.audioBitRate ?? 192}
+              onChange={(e) =>
+                onChangeConfig({
+                  ...config,
+                  audioBitRate: Number(e.target.value),
+                })
+              }
+              className="w-28 accent-indigo-500 disabled:opacity-40"
+            />
           </div>
         </div>
       </div>
@@ -445,6 +476,18 @@ export function MirrorPanel({
           }
         />
       </div>
+
+      {/* Game Key Mapper */}
+      <KeymapEditor
+        device={device}
+        keymap={config.keymap}
+        status={gameInputStatus}
+        onChangeKeymap={(keymap: KeymapConfig) =>
+          onChangeConfig({ ...config, keymap })
+        }
+        onStartMapper={onStartMapper}
+        onStopMapper={onStopMapper}
+      />
 
       {/* File & APK Dropzone */}
       <div

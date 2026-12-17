@@ -1,4 +1,4 @@
-use crate::adb::hidden_command;
+use crate::adb::{hidden_command, hidden_command_priority};
 use crate::models::{AndroidAppInfo, AppSession, MirrorConfig, VirtualDisplayPreset};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use std::collections::HashMap;
@@ -18,10 +18,20 @@ pub struct ManagedProcess {
     pub pill_window_label: Option<String>,
     pub grip_window_label: Option<String>,
     pub scrcpy_hwnd: Option<isize>,
+    pub scrcpy_pid: Option<u32>,
+    pub vd_name: Option<String>,
     pub aspect_ratio: f64,
     pub pill_w: i32,
     pub pill_h: i32,
     pub grip_h: i32,
+}
+
+#[derive(Debug, Clone)]
+pub struct SessionTarget {
+    pub device_serial: String,
+    pub vd_name: Option<String>,
+    pub scrcpy_pid: Option<u32>,
+    pub scrcpy_hwnd: Option<isize>,
 }
 
 #[derive(Clone, Default)]
@@ -35,6 +45,21 @@ impl ScrcpySessionManager {
         let mut list: Vec<AppSession> = guard.values().map(|p| p.info.clone()).collect();
         list.sort_by_key(|s| s.started_at);
         list
+    }
+
+    /// Return the most recent active non-mock session for a device (preferring DeX app windows if one is open).
+    pub fn latest_target_for_device(&self, device_serial: &str) -> Option<SessionTarget> {
+        let guard = self.inner.lock().unwrap();
+        guard
+            .values()
+            .filter(|p| !p.info.is_mock && p.info.device_serial == device_serial)
+            .max_by_key(|p| (p.vd_name.is_some(), p.info.started_at))
+            .map(|p| SessionTarget {
+                device_serial: p.info.device_serial.clone(),
+                vd_name: p.vd_name.clone(),
+                scrcpy_pid: p.scrcpy_pid,
+                scrcpy_hwnd: p.scrcpy_hwnd,
+            })
     }
 
     pub fn start_mirror(
@@ -104,6 +129,8 @@ impl ScrcpySessionManager {
                     pill_window_label: None,
                     grip_window_label: None,
                     scrcpy_hwnd: None,
+                    scrcpy_pid: None,
+                    vd_name: None,
                     aspect_ratio: 0.5,
                     pill_w: 180,
                     pill_h: 28,
@@ -147,6 +174,7 @@ impl ScrcpySessionManager {
             scrcpy_path,
             &args,
             info,
+            None,
             config.borderless,
             config.always_on_top,
         )
@@ -163,6 +191,7 @@ impl ScrcpySessionManager {
         config: &MirrorConfig,
         single_dex_window: bool,
         clean_dex_display: bool,
+        app_compat_mode: bool,
         is_mock: bool,
     ) -> Result<AppSession, String> {
         if single_dex_window {
@@ -231,6 +260,8 @@ impl ScrcpySessionManager {
                     pill_window_label: None,
                     grip_window_label: None,
                     scrcpy_hwnd: None,
+                    scrcpy_pid: None,
+                    vd_name: None,
                     aspect_ratio: 0.5,
                     pill_w: 180,
                     pill_h: 28,
@@ -249,19 +280,27 @@ impl ScrcpySessionManager {
             VirtualDisplayPreset::Desktop => "1280x720/160",
         };
 
-        let mut args = vec![
-            "-s".to_string(),
-            device_serial.to_string(),
-            // scrcpy uses getopt_long optional-arg syntax, so '=' is required.
-            format!("--new-display={display_spec}"),
-            format!("--start-app=+{}", app_info.package_name),
-            "--window-title".to_string(),
-            format!("{} - {device_name}", app_info.name),
-        ];
+        let vd_name = if app_compat_mode {
+            None
+        } else {
+            Some(format!("mirra-{}", &id[..8]))
+        };
 
-        if clean_dex_display {
-            args.push("--no-vd-system-decorations".to_string());
+        let mut args = vec!["-s".to_string(), device_serial.to_string()];
+
+        if let Some(ref vd) = vd_name {
+            // scrcpy uses getopt_long optional-arg syntax, so '=' is required.
+            args.push(format!("--new-display={display_spec}"));
+            args.push(format!("--vd-name={vd}"));
+            if clean_dex_display {
+                args.push("--no-vd-system-decorations".to_string());
+            }
         }
+
+        args.push(format!("--start-app=+{}", app_info.package_name));
+        args.push("--window-title".to_string());
+        args.push(format!("{} - {device_name}", app_info.name));
+
         if config.max_size > 0 && config.max_size < 1080 {
             args.push("--max-size".to_string());
             args.push(config.max_size.to_string());
@@ -273,7 +312,15 @@ impl ScrcpySessionManager {
             args.push("--always-on-top".to_string());
         }
 
-        self.spawn_and_track(app, scrcpy_path, &args, info, false, config.always_on_top)
+        self.spawn_and_track(
+            app,
+            scrcpy_path,
+            &args,
+            info,
+            vd_name,
+            false,
+            config.always_on_top,
+        )
     }
 
     fn has_active_session_for_device(&self, device_serial: &str) -> bool {
@@ -303,35 +350,40 @@ impl ScrcpySessionManager {
         scrcpy_path: &str,
         args: &[String],
         info: AppSession,
+        vd_name: Option<String>,
         borderless: bool,
         always_on_top: bool,
     ) -> Result<AppSession, String> {
-        let child = hidden_command(scrcpy_path)
+        let child = hidden_command_priority(scrcpy_path)
             .args(args)
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| format!("Failed to start scrcpy ({scrcpy_path}): {e}"))?;
 
+        let pid = child.id();
         let session_id = info.id.clone();
         let label = info.label.clone();
         let device_name = info.device_name.clone();
 
         #[cfg(target_os = "windows")]
-        if borderless {
-            let pid = child.id();
+        {
             let manager_c = self.clone();
             let app_c = app.clone();
             let sid_c = session_id.clone();
             std::thread::spawn(move || {
-                setup_borderless_window_and_pill(
-                    pid,
-                    manager_c,
-                    app_c,
-                    sid_c,
-                    device_name,
-                    always_on_top,
-                );
+                if borderless {
+                    setup_borderless_window_and_pill(
+                        pid,
+                        manager_c,
+                        app_c,
+                        sid_c,
+                        device_name,
+                        always_on_top,
+                    );
+                } else {
+                    apply_icon_to_scrcpy_pid(&app_c, &manager_c, &sid_c, pid);
+                }
             });
         }
         #[cfg(not(target_os = "windows"))]
@@ -346,6 +398,8 @@ impl ScrcpySessionManager {
                 pill_window_label: None,
                 grip_window_label: None,
                 scrcpy_hwnd: None,
+                scrcpy_pid: Some(pid),
+                vd_name,
                 aspect_ratio: 0.5,
                 pill_w: 180,
                 pill_h: 28,
@@ -917,32 +971,55 @@ fn move_hwnd(hwnd: isize, x: i32, y: i32) {
 }
 
 #[cfg(target_os = "windows")]
-fn setup_borderless_window_and_pill(
-    target_pid: u32,
-    manager: ScrcpySessionManager,
-    app: AppHandle,
-    session_id: String,
-    device_name: String,
-    always_on_top: bool,
-) {
-    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
-    const DWMWCP_ROUND: u32 = 2;
+fn apply_mirra_window_icon(app: &AppHandle, target_hwnd: isize) {
+    const WM_GETICON: u32 = 0x007F;
+    const WM_SETICON: u32 = 0x0080;
+    const ICON_SMALL: usize = 0;
+    const ICON_BIG: usize = 1;
+    const GCLP_HICON: i32 = -14;
+    const GCLP_HICONSM: i32 = -34;
 
+    #[link(name = "user32")]
+    extern "system" {
+        fn SendMessageW(h_wnd: isize, msg: u32, w_param: usize, l_param: isize) -> isize;
+        fn GetClassLongPtrW(h_wnd: isize, n_index: i32) -> isize;
+    }
+
+    let Some(main_win) = app.get_webview_window("main") else {
+        return;
+    };
+    let Ok(raw_main) = main_win.hwnd() else {
+        return;
+    };
+    let main_hwnd = raw_main.0 as isize;
+
+    unsafe {
+        let mut big_icon = SendMessageW(main_hwnd, WM_GETICON, ICON_BIG, 0);
+        if big_icon == 0 {
+            big_icon = GetClassLongPtrW(main_hwnd, GCLP_HICON);
+        }
+        let mut small_icon = SendMessageW(main_hwnd, WM_GETICON, ICON_SMALL, 0);
+        if small_icon == 0 {
+            small_icon = GetClassLongPtrW(main_hwnd, GCLP_HICONSM);
+        }
+        if big_icon != 0 {
+            SendMessageW(target_hwnd, WM_SETICON, ICON_BIG, big_icon);
+        }
+        if small_icon != 0 {
+            SendMessageW(target_hwnd, WM_SETICON, ICON_SMALL, small_icon);
+        } else if big_icon != 0 {
+            SendMessageW(target_hwnd, WM_SETICON, ICON_SMALL, big_icon);
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn find_live_scrcpy_hwnd_by_pid(target_pid: u32) -> isize {
     #[link(name = "user32")]
     extern "system" {
         fn EnumWindows(lp_enum_func: extern "system" fn(isize, isize) -> i32, l_param: isize) -> i32;
         fn GetWindowThreadProcessId(h_wnd: isize, lpdw_process_id: *mut u32) -> u32;
         fn IsWindowVisible(h_wnd: isize) -> i32;
-    }
-
-    #[link(name = "dwmapi")]
-    extern "system" {
-        fn DwmSetWindowAttribute(
-            hwnd: isize,
-            dw_attribute: u32,
-            pv_attribute: *const u32,
-            cb_attribute: u32,
-        ) -> i32;
     }
 
     struct SearchState {
@@ -960,9 +1037,7 @@ fn setup_borderless_window_and_pill(
             let state = &mut *(l_param as *mut SearchState);
             if pid == state.target_pid {
                 if let Some(r) = get_hwnd_rect(hwnd) {
-                    let w = r.right - r.left;
-                    let h = r.bottom - r.top;
-                    if w >= 200 && h >= 200 {
+                    if (r.right - r.left) >= 200 && (r.bottom - r.top) >= 200 {
                         state.found_hwnd = hwnd;
                         return 0;
                     }
@@ -972,29 +1047,125 @@ fn setup_borderless_window_and_pill(
         }
     }
 
-    let mut scrcpy_hwnd: isize = 0;
+    let mut state = SearchState {
+        target_pid,
+        found_hwnd: 0,
+    };
+    unsafe {
+        EnumWindows(enum_cb, &mut state as *mut SearchState as isize);
+    }
+    state.found_hwnd
+}
+
+#[cfg(target_os = "windows")]
+fn find_scrcpy_hwnd_by_pid(target_pid: u32) -> isize {
     for _ in 0..40 {
         std::thread::sleep(std::time::Duration::from_millis(150));
-        let mut state = SearchState {
-            target_pid,
-            found_hwnd: 0,
-        };
-        unsafe {
-            EnumWindows(enum_cb, &mut state as *mut SearchState as isize);
-        }
-        if state.found_hwnd != 0 {
-            scrcpy_hwnd = state.found_hwnd;
-            break;
+        let hwnd = find_live_scrcpy_hwnd_by_pid(target_pid);
+        if hwnd != 0 {
+            return hwnd;
         }
     }
+    0
+}
 
+#[cfg(target_os = "windows")]
+pub fn get_hwnd_client_screen_rect(hwnd: isize) -> Option<(i32, i32, i32, i32)> {
+    const SW_RESTORE: i32 = 9;
+    #[repr(C)]
+    struct Point {
+        x: i32,
+        y: i32,
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn IsIconic(h_wnd: isize) -> i32;
+        fn ShowWindow(h_wnd: isize, n_cmd_show: i32) -> i32;
+        fn GetClientRect(h_wnd: isize, lp_rect: *mut WinRect) -> i32;
+        fn ClientToScreen(h_wnd: isize, lp_point: *mut Point) -> i32;
+    }
+    let mut rect = WinRect {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    let mut pt = Point { x: 0, y: 0 };
+    unsafe {
+        if IsIconic(hwnd) != 0 {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+            std::thread::sleep(std::time::Duration::from_millis(120));
+        }
+        if GetClientRect(hwnd, &mut rect) != 0 && ClientToScreen(hwnd, &mut pt) != 0 {
+            let w = rect.right - rect.left;
+            let h = rect.bottom - rect.top;
+            if w > 0 && h > 0 {
+                return Some((pt.x, pt.y, w, h));
+            }
+        }
+    }
+    get_hwnd_rect(hwnd).and_then(|r| {
+        let w = r.right - r.left;
+        let h = r.bottom - r.top;
+        if w > 0 && h > 0 {
+            Some((r.left, r.top, w, h))
+        } else {
+            None
+        }
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn apply_icon_to_scrcpy_pid(
+    app: &AppHandle,
+    manager: &ScrcpySessionManager,
+    session_id: &str,
+    target_pid: u32,
+) {
+    let hwnd = find_scrcpy_hwnd_by_pid(target_pid);
+    if hwnd != 0 {
+        {
+            let mut guard = manager.inner.lock().unwrap();
+            if let Some(proc) = guard.get_mut(session_id) {
+                proc.scrcpy_hwnd = Some(hwnd);
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        apply_mirra_window_icon(app, hwnd);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn setup_borderless_window_and_pill(
+    target_pid: u32,
+    manager: ScrcpySessionManager,
+    app: AppHandle,
+    session_id: String,
+    device_name: String,
+    always_on_top: bool,
+) {
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWCP_ROUND: u32 = 2;
+
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: isize,
+            dw_attribute: u32,
+            pv_attribute: *const u32,
+            cb_attribute: u32,
+        ) -> i32;
+    }
+
+    let scrcpy_hwnd = find_scrcpy_hwnd_by_pid(target_pid);
     if scrcpy_hwnd == 0 {
         return;
     }
 
     // Let scrcpy finish its initial SDL_SetWindowSize / SDL_SetWindowPosition,
-    // then apply Windows 11 rounded corners on the settled video window.
+    // then apply Windows 11 rounded corners and Mirra's taskbar icon.
     std::thread::sleep(std::time::Duration::from_millis(300));
+    apply_mirra_window_icon(&app, scrcpy_hwnd);
     unsafe {
         let pref = DWMWCP_ROUND;
         let _ = DwmSetWindowAttribute(
@@ -1166,10 +1337,12 @@ fn push_stream_quality_and_input_args(
         args.push("--no-audio".to_string());
     } else {
         let acodec = match config.audio_codec.as_str() {
-            "opus" => "opus",
-            _ => "aac",
+            "aac" => "aac",
+            _ => "opus",
         };
+        let audio_kbps = config.audio_bit_rate.clamp(64, 320);
         args.push(format!("--audio-codec={acodec}"));
+        args.push(format!("--audio-bit-rate={audio_kbps}K"));
         args.push("--audio-buffer=80".to_string());
     }
 
